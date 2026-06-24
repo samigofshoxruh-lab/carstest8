@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Вход — CarQR</title>
+<link rel="stylesheet" href="css/style.css">
+<style>
+.auth-page { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 40px 20px; background: radial-gradient(ellipse 60% 50% at 50% 0%, rgba(99,102,241,.12) 0%, transparent 60%); }
+.auth-box { width: 100%; max-width: 440px; }
+.auth-logo { text-align: center; margin-bottom: 32px; }
+.auth-logo a { font-family: 'Space Grotesk',sans-serif; font-size: 28px; font-weight: 700; color: var(--text); text-decoration: none; }
+.auth-logo a span { color: var(--accent); }
+.auth-title { font-size: 24px; font-weight: 700; margin-bottom: 6px; }
+.auth-sub { color: var(--muted); font-size: 14px; margin-bottom: 28px; }
+.divider-text { display: flex; align-items: center; gap: 12px; margin: 20px 0; color: var(--muted); font-size: 13px; }
+.divider-text::before, .divider-text::after { content:''; flex:1; height:1px; background:var(--border); }
+</style>
+</head>
+<body>
+<div class="auth-page">
+  <div class="auth-box">
+    <div class="auth-logo">
+      <a href="index.html" style="display:inline-block">
+        <svg width="150" height="40" viewBox="0 0 180 48" xmlns="http://www.w3.org/2000/svg">
+          <defs><linearGradient id="lgAuth" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" style="stop-color:#5b6cff"/><stop offset="100%" style="stop-color:#8b5cf6"/></linearGradient></defs>
+          <rect x="0" y="6" width="36" height="36" rx="8" fill="url(#lgAuth)"/>
+          <rect x="6" y="12" width="9" height="9" rx="1.5" fill="white"/>
+          <rect x="21" y="12" width="9" height="9" rx="1.5" fill="white"/>
+          <rect x="6" y="27" width="9" height="9" rx="1.5" fill="white"/>
+          <rect x="21" y="21" width="4" height="4" rx="1" fill="white"/>
+          <rect x="27" y="21" width="3" height="4" rx="1" fill="white"/>
+          <rect x="21" y="27" width="4" height="4" rx="1" fill="white"/>
+          <rect x="27" y="32" width="3" height="4" rx="1" fill="white"/>
+          <text x="46" y="32" font-family="'Space Grotesk','Inter',sans-serif" font-size="26" font-weight="700" fill="#e8e9ec">Car</text>
+          <text x="94" y="32" font-family="'Space Grotesk','Inter',sans-serif" font-size="26" font-weight="800" fill="url(#lgAuth)">QR</text>
+        </svg>
+      </a>
+    </div>
+    <div class="card">
+      <h1 class="auth-title">Войти в аккаунт</h1>
+      <p class="auth-sub">Добро пожаловать обратно!</p>
+ 
+      <div id="alert" class="alert hidden"></div>
+ 
+      <div class="form-group">
+        <label>Email</label>
+        <input type="email" id="email" class="form-control" placeholder="your@email.com">
+      </div>
+      <div class="form-group">
+        <label>Пароль</label>
+        <input type="password" id="password" class="form-control" placeholder="Ваш пароль">
+      </div>
+      <button class="btn btn-primary w-full" id="login-btn" onclick="login()">Войти</button>
+      <div class="divider-text">нет аккаунта?</div>
+      <a href="register.html" class="btn btn-outline w-full">Зарегистрироваться</a>
+    </div>
+  </div>
+</div>
+ 
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+const { createClient } = supabase;
+const sb = createClient('eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImR3aWd4Z2luenBqZGNwc3Nzem56Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODIxNDA0NzksImV4cCI6MjA5NzcxNjQ3OX0.jpM8TEX4WESwnLEMfNuxz1QGKHLR0a3QBaApKXXrxhQ');
+ 
+async function login() {
+  const email = document.getElementById('email').value.trim();
+  const pw = document.getElementById('password').value;
+  const btn = document.getElementById('login-btn');
+ 
+  if (!email || !pw) { showErr('Заполните все поля'); return; }
+ 
+  btn.disabled = true; btn.textContent = 'Входим...';
+ 
+  const { data, error } = await sb.auth.signInWithPassword({ email, password: pw });
+ 
+  if (error) {
+    let msg = 'Неверный email или пароль';
+    if (error.message.includes('Email not confirmed')) msg = 'Подтвердите email перед входом. Проверьте почту.';
+    showErr(msg);
+    btn.disabled = false; btn.textContent = 'Войти';
+    return;
+  }
+ 
+  // Check admin
+  const { data: profile } = await sb.from('profiles').select('is_admin').eq('id', data.user.id).single();
+  if (profile?.is_admin) {
+    window.location.href = 'admin.html';
+  } else {
+    window.location.href = 'dashboard.html';
+  }
+}
+ 
+function showErr(msg) {
+  const a = document.getElementById('alert');
+  a.className = 'alert alert-error';
+  a.innerHTML = '⚠️ ' + msg;
+}
+ 
+document.addEventListener('keydown', e => { if (e.key === 'Enter') login(); });
+</script>
+</body>
+</html>
+ 

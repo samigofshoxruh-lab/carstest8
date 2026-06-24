@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Отписка от рассылки — CarQR</title>
+<link rel="stylesheet" href="css/style.css">
+<style>
+.unsub-page { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 40px 20px; }
+.unsub-box { width: 100%; max-width: 420px; text-align: center; }
+</style>
+</head>
+<body>
+<div class="unsub-page">
+  <div class="unsub-box card">
+    <div id="state-loading">
+      <div class="spinner" style="margin: 0 auto 16px"></div>
+      <p class="text-muted">Обрабатываем запрос…</p>
+    </div>
+    <div id="state-done" class="hidden">
+      <div style="font-size:44px;margin-bottom:12px">✅</div>
+      <h2 style="margin-bottom:8px">Вы отписаны</h2>
+      <p class="text-muted">Email <strong id="done-email"></strong> больше не будет получать рассылку CarQR.</p>
+      <a href="index.html" class="btn btn-primary w-full" style="margin-top:20px">На главную</a>
+    </div>
+    <div id="state-error" class="hidden">
+      <div style="font-size:44px;margin-bottom:12px">⚠️</div>
+      <h2 style="margin-bottom:8px">Не удалось отписаться</h2>
+      <p class="text-muted">Ссылка недействительна. Свяжитесь с поддержкой, если проблема повторяется.</p>
+      <a href="index.html" class="btn btn-outline w-full" style="margin-top:20px">На главную</a>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+const { createClient } = supabase;
+const sb = createClient(
+  'https://dwigxginzpjdcpsssznz.supabase.co',
+  'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImR3aWd4Z2luenBqZGNwc3Nzem56Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODIxNDA0NzksImV4cCI6MjA5NzcxNjQ3OX0.jpM8TEX4WESwnLEMfNuxz1QGKHLR0a3QBaApKXXrxhQ'
+);
+
+async function run() {
+  const email = new URLSearchParams(window.location.search).get('email');
+  if (!email) { showError(); return; }
+
+  const { error } = await sb.rpc('unsubscribe_by_email', { p_email: email });
+
+  document.getElementById('state-loading').classList.add('hidden');
+  if (error) { showError(); return; }
+
+  document.getElementById('done-email').textContent = email;
+  document.getElementById('state-done').classList.remove('hidden');
+}
+
+function showError() {
+  document.getElementById('state-loading').classList.add('hidden');
+  document.getElementById('state-error').classList.remove('hidden');
+}
+
+run();
+</script>
+</body>
+</html>

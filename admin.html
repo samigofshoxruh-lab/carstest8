@@ -1,0 +1,787 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Админка — CarQR</title>
+<link rel="stylesheet" href="css/style.css">
+<style>
+.admin-container { padding: 32px 20px; max-width: 1200px; margin: 0 auto; }
+.admin-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.admin-table th, .admin-table td { padding: 10px 14px; border-bottom: 1px solid var(--border); text-align: left; }
+.admin-table th { color: var(--muted); font-weight: 500; font-size: 12px; text-transform: uppercase; }
+.section-title { font-size: 20px; font-weight: 700; margin-bottom: 16px; margin-top: 40px; }
+.price-edit { display: flex; gap: 8px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--border); }
+
+/* Admin tabs */
+.admin-tabs { display: flex; gap: 4px; margin-bottom: 28px; flex-wrap: wrap; }
+.admin-tab {
+  padding: 9px 18px; border-radius: 10px; border: 1px solid var(--border);
+  background: var(--bg2); color: var(--muted); font-size: 14px; font-weight: 500;
+  cursor: pointer; transition: all .2s;
+}
+.admin-tab:hover { border-color: var(--accent); color: var(--text); }
+.admin-tab.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+
+/* User card in search */
+.user-result-card {
+  background: var(--bg3); border: 1px solid var(--border); border-radius: 12px;
+  padding: 14px 16px; display: flex; align-items: center; gap: 12px;
+}
+.user-result-card:hover { border-color: var(--accent); }
+
+/* Themes */
+.themes-admin-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px,1fr)); gap: 16px; }
+.theme-admin-card { border: 2px solid var(--border); border-radius: 14px; overflow: hidden; transition: border-color .2s; }
+.theme-admin-card:hover { border-color: var(--accent); }
+.theme-admin-preview { height: 90px; position: relative; }
+.theme-label { position: absolute; bottom: 8px; left: 8px; background: rgba(0,0,0,.6); color:#fff; font-size:11px; padding: 2px 8px; border-radius: 99px; }
+.theme-admin-info { padding: 10px 12px; background: var(--bg3); }
+.theme-admin-actions { display: flex; gap: 6px; margin-top: 8px; }
+
+/* Theme editor */
+.color-row { display: flex; gap: 10px; align-items: center; margin-bottom: 12px; }
+.color-row label { flex: 1; font-size: 13px; color: var(--muted); }
+.color-row input[type="color"] { width: 48px; height: 36px; border: 1px solid var(--border); border-radius: 8px; cursor: pointer; background: none; padding: 2px; }
+.color-row input[type="text"] { flex: 2; }
+.theme-editor-grid { display: grid; grid-template-columns: 1fr 280px; gap: 24px; align-items: start; }
+.phone-frame { width: 240px; background: #0a0a0a; border-radius: 32px; padding: 14px 10px; box-shadow: 0 20px 50px rgba(0,0,0,.5); position: relative; }
+.phone-notch { width: 70px; height: 16px; background: #0a0a0a; border-radius: 0 0 12px 12px; position: absolute; top: 0; left: 50%; transform: translateX(-50%); }
+.client-preview-card { position: relative; background: #1a1e28; border: 1px solid #2a2f3e; border-radius: 18px; padding: 20px 14px 16px; text-align: center; overflow: hidden; min-height: 280px; display: flex; flex-direction: column; align-items: center; }
+.client-preview-photo { width: 100%; height: 80px; border-radius: 10px; background: rgba(255,255,255,.06); display: flex; align-items: center; justify-content: center; font-size: 30px; margin-bottom: 12px; }
+.client-preview-plate { font-family: 'Space Grotesk',sans-serif; font-size: 17px; font-weight: 700; letter-spacing: 1px; margin-bottom: 4px; }
+.client-preview-owner { font-size: 12px; opacity: .6; margin-bottom: 12px; }
+.client-preview-contact { display: inline-flex; align-items: center; gap: 6px; padding: 7px 14px; border-radius: 99px; background: rgba(91,108,255,.12); border: 1px solid #5b6cff; color: #8b93ff; font-size: 11px; font-weight: 600; }
+.theme-tabs { display: flex; gap: 6px; margin: 14px 0; border-bottom: 1px solid var(--border); }
+.theme-tab-btn { background: none; border: none; color: var(--muted); font-size: 13px; font-weight: 600; padding: 8px 14px; cursor: pointer; border-bottom: 2px solid transparent; transition: all .2s; }
+.theme-tab-btn.active { color: var(--accent); border-bottom-color: var(--accent); }
+.client-preview-stickers { position: absolute; inset: 0; pointer-events: none; z-index: 3; }
+.client-preview-stickers span { position: absolute; line-height: 1; user-select: none; }
+.sticker-palette { display: grid; grid-template-columns: repeat(7,1fr); gap: 6px; }
+.sticker-palette button { font-size: 20px; background: var(--bg3); border: 1px solid var(--border); border-radius: 10px; padding: 7px 0; cursor: pointer; transition: all .15s; }
+.sticker-palette button:hover { border-color: var(--accent); transform: scale(1.08); }
+.placed-sticker { cursor: grab; }
+.placed-sticker.selected { filter: drop-shadow(0 0 6px var(--accent)); }
+
+@media(max-width:768px) {
+  .theme-editor-grid { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+
+<nav class="navbar">
+  <div class="navbar-inner">
+    <a href="index.html" class="logo" style="text-decoration:none">
+      <svg width="130" height="34" viewBox="0 0 180 48" xmlns="http://www.w3.org/2000/svg">
+        <defs><linearGradient id="lg1" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" style="stop-color:#5b6cff"/><stop offset="100%" style="stop-color:#8b5cf6"/></linearGradient></defs>
+        <rect x="0" y="6" width="36" height="36" rx="8" fill="url(#lg1)"/>
+        <rect x="6" y="12" width="9" height="9" rx="1.5" fill="white"/><rect x="21" y="12" width="9" height="9" rx="1.5" fill="white"/>
+        <rect x="6" y="27" width="9" height="9" rx="1.5" fill="white"/>
+        <rect x="21" y="21" width="4" height="4" rx="1" fill="white"/><rect x="27" y="21" width="3" height="4" rx="1" fill="white"/>
+        <rect x="21" y="27" width="4" height="4" rx="1" fill="white"/><rect x="27" y="32" width="3" height="4" rx="1" fill="white"/>
+        <text x="46" y="32" font-family="'Space Grotesk','Inter',sans-serif" font-size="26" font-weight="700" fill="#e8e9ec">Car</text>
+        <text x="94" y="32" font-family="'Space Grotesk','Inter',sans-serif" font-size="26" font-weight="800" fill="url(#lg1)">QR</text>
+      </svg>
+    </a>
+    <div class="nav-links">
+      <span class="badge badge-warn">ADMIN</span>
+      <a href="dashboard.html">Кабинет</a>
+      <a href="#" onclick="logout()">Выйти</a>
+    </div>
+  </div>
+</nav>
+
+<div class="admin-container">
+  <h1 style="font-size:26px;margin-bottom:6px">Административная панель</h1>
+  <p class="text-muted" style="margin-bottom:24px">Управление пользователями, ценами и темами</p>
+
+  <div id="loader" class="spinner"></div>
+
+  <div id="admin-body" class="hidden">
+    <!-- TABS -->
+    <div class="admin-tabs">
+      <div class="admin-tab active" onclick="switchTab('users', this)">👥 Пользователи</div>
+      <div class="admin-tab" onclick="switchTab('prices', this)">💰 Цены</div>
+      <div class="admin-tab" onclick="switchTab('themes', this)">🎨 Темы</div>
+      <div class="admin-tab" onclick="switchTab('newsletter', this)">📨 Рассылка</div>
+    </div>
+
+    <!-- === TAB: USERS === -->
+    <div id="tab-users">
+      <div class="card mb-8">
+        <div class="flex gap-4" style="flex-wrap:wrap">
+          <input type="text" id="um-search" class="form-control" placeholder="Email, имя или номер авто…" style="flex:1;min-width:200px">
+          <button class="btn btn-primary" onclick="searchUsers()">🔍 Найти</button>
+          <button class="btn btn-outline" onclick="loadAllUsers()">Показать всех</button>
+        </div>
+        <div id="um-results" style="margin-top:14px;display:flex;flex-direction:column;gap:10px"></div>
+      </div>
+
+      <div class="table-wrap card">
+        <table class="admin-table">
+          <thead><tr><th>Имя</th><th>Email</th><th>Баланс</th><th>QR</th><th>Тема</th><th>Статус</th><th>Действия</th></tr></thead>
+          <tbody id="users-tbody"><tr><td colspan="7" style="color:var(--muted);text-align:center">Загрузка…</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- === TAB: PRICES === -->
+    <div id="tab-prices" class="hidden">
+      <div class="card" style="max-width:560px">
+        <h3 style="margin-bottom:16px">Стоимость услуг</h3>
+        <div id="prices-list"></div>
+        <button class="btn btn-primary" onclick="savePrices()" style="margin-top:20px">💾 Сохранить цены</button>
+      </div>
+    </div>
+
+    <!-- === TAB: THEMES === -->
+    <div id="tab-themes" class="hidden">
+      <div class="flex justify-between items-center mb-8" style="flex-wrap:wrap;gap:12px">
+        <h3>Темы оформления</h3>
+        <button class="btn btn-primary btn-sm" onclick="openThemeModal()">+ Создать тему</button>
+      </div>
+      <div class="themes-admin-grid" id="themes-admin-grid"></div>
+    </div>
+
+    <!-- === TAB: NEWSLETTER === -->
+    <div id="tab-newsletter" class="hidden">
+      <div class="card" style="max-width:600px">
+        <h3 style="margin-bottom:12px">Рассылка</h3>
+        <p class="text-muted" style="font-size:13px;margin-bottom:16px">
+          Отправка уведомлений всем активным пользователям (без заблокированных).
+        </p>
+        <div class="form-group">
+          <label>Тема письма</label>
+          <input type="text" id="nl-subject" class="form-control" placeholder="Заголовок письма">
+        </div>
+        <div class="form-group">
+          <label>Текст письма</label>
+          <textarea id="nl-body" class="form-control" rows="6" placeholder="Текст…"></textarea>
+        </div>
+        <div id="nl-count" class="text-muted" style="font-size:13px;margin-bottom:12px"></div>
+        <button class="btn btn-primary" onclick="sendNewsletter()" id="nl-btn">📨 Отправить</button>
+        <div class="alert alert-info" style="margin-top:14px;font-size:13px">
+          ℹ️ Требует Edge Function <code>send-newsletter</code> в Supabase. Подробнее в EMAIL_SETUP.md
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: управление пользователем -->
+<div id="user-modal" class="modal-backdrop hidden">
+  <div class="modal" style="max-width:500px">
+    <h3 class="modal-title">Управление пользователем</h3>
+    <div id="um-modal-info" style="margin-bottom:18px;padding:14px;background:var(--bg3);border-radius:10px;font-size:14px"></div>
+
+    <div class="form-group">
+      <label style="font-weight:600;color:var(--text)">💰 Изменить баланс</label>
+      <div style="display:flex;gap:8px;margin-top:8px">
+        <input type="number" id="um-balance-amount" class="form-control" placeholder="Сумма">
+        <select id="um-balance-mode" class="form-control" style="max-width:130px">
+          <option value="add">Добавить</option>
+          <option value="subtract">Списать</option>
+          <option value="set">Выставить</option>
+        </select>
+      </div>
+      <button class="btn btn-primary w-full" style="margin-top:10px" onclick="applyBalanceChange()">✅ Применить</button>
+    </div>
+
+    <div class="divider"></div>
+
+    <div style="display:flex;flex-direction:column;gap:10px">
+      <button class="btn btn-outline w-full" onclick="removeUserQR()">🗑 Удалить QR-код пользователя</button>
+      <button class="btn w-full" id="um-block-btn" onclick="toggleBlockUser()">🚫 Заблокировать</button>
+      <button class="btn btn-outline w-full" onclick="closeUserModal()">Закрыть</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: создание / редактирование темы -->
+<div id="theme-modal" class="modal-backdrop hidden">
+  <div class="modal" style="max-width:900px;max-height:90vh;overflow-y:auto">
+    <div class="modal-title" id="modal-title">Создать тему</div>
+
+    <div class="theme-editor-grid">
+      <div>
+        <div class="form-group">
+          <label>ID темы (латиница)</label>
+          <input type="text" id="t-id" class="form-control" placeholder="sunset" oninput="validateId(this)">
+          <span id="id-hint" style="font-size:12px;color:var(--muted)"></span>
+        </div>
+        <div class="form-group">
+          <label>Название</label>
+          <input type="text" id="t-name" class="form-control" placeholder="Sunset">
+        </div>
+
+        <div class="theme-tabs">
+          <button class="theme-tab-btn active" data-tab="colors" onclick="switchThemeTab('colors')">🎨 Цвета</button>
+          <button class="theme-tab-btn" data-tab="stickers" onclick="switchThemeTab('stickers')">✨ Стикеры</button>
+        </div>
+
+        <div id="theme-tab-colors">
+          <div class="color-row">
+            <label>Фон карточки</label>
+            <input type="color" id="t-bg-picker" value="#1a1e28" oninput="syncColor('t-bg-picker','t-bg')">
+            <input type="text" id="t-bg" class="form-control" value="#1a1e28" oninput="syncPicker('t-bg','t-bg-picker');updatePreview()">
+          </div>
+          <div class="color-row">
+            <label>Акцентный цвет / бордер</label>
+            <input type="color" id="t-border-picker" value="#5b6cff" oninput="syncColor('t-border-picker','t-border')">
+            <input type="text" id="t-border" class="form-control" value="#5b6cff" oninput="syncPicker('t-border','t-border-picker');updatePreview()">
+          </div>
+          <div class="color-row">
+            <label>Цвет текста</label>
+            <input type="color" id="t-text-picker" value="#e8e9ec" oninput="syncColor('t-text-picker','t-text')">
+            <input type="text" id="t-text" class="form-control" value="#e8e9ec" oninput="syncPicker('t-text','t-text-picker');updatePreview()">
+          </div>
+          <div class="form-group">
+            <label>Градиент фона (необязательно)</label>
+            <input type="text" id="t-gradient" class="form-control" placeholder="linear-gradient(135deg,#1a1408,#3a1f08)" oninput="updatePreview()">
+          </div>
+          <div class="form-group">
+            <label>Box-shadow (необязательно)</label>
+            <input type="text" id="t-shadow" class="form-control" placeholder="0 0 40px rgba(0,255,170,.2)" oninput="updatePreview()">
+          </div>
+          <div class="form-group">
+            <label>Тёмная тема?</label>
+            <select id="t-dark" class="form-control">
+              <option value="true">Да (светлый текст)</option>
+              <option value="false">Нет (тёмный текст)</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="theme-tab-stickers" class="hidden">
+          <p class="text-muted" style="font-size:13px;margin-bottom:12px">Нажмите на стикер — затем перетащите его в превью</p>
+          <div class="sticker-palette" id="sticker-palette"></div>
+          <div class="form-group" style="margin-top:14px">
+            <label>Размер выбранного стикера</label>
+            <input type="range" id="sticker-size-slider" min="16" max="64" value="28" oninput="resizeSelectedSticker(this.value)" style="width:100%">
+          </div>
+          <div class="form-group">
+            <label>Поворот выбранного стикера</label>
+            <input type="range" id="sticker-rotate-slider" min="-45" max="45" value="0" oninput="rotateSelectedSticker(this.value)" style="width:100%">
+          </div>
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px">
+            <span class="text-muted" style="font-size:12px">Стикеров: <strong id="sticker-count">0</strong></span>
+            <button class="btn btn-outline btn-sm" onclick="removeSelectedSticker()">🗑 Удалить</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Превью -->
+      <div style="display:flex;flex-direction:column;align-items:center">
+        <div style="font-size:12px;color:var(--muted);margin-bottom:10px;font-weight:500">Вид страницы клиента</div>
+        <div class="phone-frame">
+          <div class="phone-notch"></div>
+          <div id="client-preview-card" class="client-preview-card">
+            <div class="client-preview-stickers" id="client-preview-stickers"></div>
+            <div class="client-preview-photo">🚗</div>
+            <div class="client-preview-plate">01 A 123 BB</div>
+            <div class="client-preview-owner">Иван Иванов</div>
+            <div class="client-preview-contact">📱 @example_user</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div style="display:flex;gap:10px;margin-top:20px">
+      <button class="btn btn-primary" style="flex:1" onclick="saveTheme()">Сохранить тему</button>
+      <button class="btn btn-outline" onclick="closeThemeModal()">Отмена</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast-container"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+// ============================================================
+// ВАЖНО: используем service_role key — он обходит RLS.
+// Все операции делаем прямыми запросами к таблицам, БЕЗ RPC,
+// потому что RPC использует auth.uid() который = NULL при service_role.
+// ============================================================
+const { createClient } = supabase;
+const SB_URL = 'https://dwigxginzpjdcpsssznz.supabase.co';
+const SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImR3aWd4Z2luenBqZGNwc3Nzem56Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODIxNDA0NzksImV4cCI6MjA5NzcxNjQ3OX0.jpM8TEX4WESwnLEMfNuxz1QGKHLR0a3QBaApKXXrxhQ';
+const sb = createClient(SB_URL, SB_KEY);
+
+const ACTION_LABELS = {
+  get_qr:'Активация QR-кода', change_theme:'Смена темы',
+  add_photo:'Фото авто', add_phone:'Добавление контакта'
+};
+
+let allPrices = {};
+let currentManagedUser = null;
+let editingThemeId = null;
+
+async function init() {
+  // Проверяем сессию (admin логинится через auth)
+  const { data: { user } } = await sb.auth.getUser();
+  if (!user) { window.location.href = 'login.html'; return; }
+
+  // Проверяем is_admin прямым запросом
+  const { data: profile } = await sb.from('profiles').select('is_admin').eq('id', user.id).single();
+  if (!profile?.is_admin) {
+    toast('Нет прав администратора', 'error');
+    setTimeout(() => window.location.href = 'dashboard.html', 1500);
+    return;
+  }
+
+  document.getElementById('loader').classList.add('hidden');
+  document.getElementById('admin-body').classList.remove('hidden');
+
+  loadAllUsers();
+  loadPrices();
+  loadRecipientsCount();
+}
+
+// =================== TABS ===================
+function switchTab(name, el) {
+  ['users','prices','themes','newsletter'].forEach(t => {
+    document.getElementById('tab-' + t).classList.add('hidden');
+  });
+  document.querySelectorAll('.admin-tab').forEach(b => b.classList.remove('active'));
+  document.getElementById('tab-' + name).classList.remove('hidden');
+  el.classList.add('active');
+
+  if (name === 'themes') loadThemes();
+}
+
+// =================== USERS ===================
+async function loadAllUsers() {
+  const tbody = document.getElementById('users-tbody');
+  tbody.innerHTML = '<tr><td colspan="7" style="color:var(--muted);text-align:center">Загрузка…</td></tr>';
+
+  // Service role — прямой SELECT, без RLS ограничений
+  const { data, error } = await sb.from('profiles').select('*').order('created_at', { ascending: false }).limit(200);
+
+  if (error) { toast('Ошибка загрузки: ' + error.message, 'error'); return; }
+  renderUsersTable(data || []);
+}
+
+function renderUsersTable(data) {
+  const tbody = document.getElementById('users-tbody');
+  if (!data.length) {
+    tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;color:var(--muted)">Нет пользователей</td></tr>';
+    return;
+  }
+  tbody.innerHTML = data.map(p => `
+    <tr>
+      <td><strong>${esc(p.full_name) || '—'}</strong></td>
+      <td style="font-size:13px">${esc(p.email) || '—'}</td>
+      <td style="font-weight:600;color:var(--accent)">${(p.balance || 0).toLocaleString('ru-RU')} сум</td>
+      <td>${p.qr_active ? '✅' : '❌'}</td>
+      <td>${esc(p.theme) || 'classic'}</td>
+      <td>${p.is_blocked ? '<span class="badge badge-warn">Блок</span>' : '<span class="badge badge-success">Активен</span>'}</td>
+      <td><button class="btn btn-outline btn-sm" onclick='openUserModal(${JSON.stringify(p).replace(/'/g,"&#39;")})'>Управлять</button></td>
+    </tr>
+  `).join('');
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  document.getElementById('um-search')?.addEventListener('keydown', e => { if (e.key === 'Enter') searchUsers(); });
+});
+
+async function searchUsers() {
+  const q = document.getElementById('um-search').value.trim();
+  const res = document.getElementById('um-results');
+  res.innerHTML = '<div class="spinner" style="width:24px;height:24px;border-width:2px;margin:10px auto"></div>';
+
+  // Прямой запрос — service_role видит всё
+  const { data, error } = await sb.from('profiles')
+    .select('*')
+    .or(`email.ilike.%${q}%,full_name.ilike.%${q}%,car_plate.ilike.%${q}%`)
+    .limit(30);
+
+  if (error) { res.innerHTML = `<p class="text-muted">Ошибка: ${esc(error.message)}</p>`; return; }
+  if (!data?.length) { res.innerHTML = '<p class="text-muted">Ничего не найдено</p>'; return; }
+
+  res.innerHTML = data.map(u => `
+    <div class="user-result-card">
+      <div style="flex:1;min-width:0">
+        <div style="font-weight:600">${esc(u.full_name)||'Без имени'} ${u.is_blocked ? '<span class="badge badge-warn" style="margin-left:6px">Блок</span>':''}</div>
+        <div style="font-size:13px;color:var(--muted)">${esc(u.email)||'—'} · ${(u.balance||0).toLocaleString('ru-RU')} сум · QR: ${u.qr_active?'✅':'❌'}</div>
+      </div>
+      <button class="btn btn-outline btn-sm" onclick='openUserModal(${JSON.stringify(u).replace(/'/g,"&#39;")})'>Управлять</button>
+    </div>
+  `).join('');
+}
+
+// =================== USER MODAL ===================
+function openUserModal(u) {
+  currentManagedUser = u;
+  document.getElementById('um-modal-info').innerHTML = `
+    <div style="font-weight:700;font-size:15px;margin-bottom:6px">${esc(u.full_name)||'Без имени'}</div>
+    <div style="color:var(--muted)">Email: ${esc(u.email)||'—'}</div>
+    <div style="color:var(--muted)">Авто: ${esc(u.car_plate)||'не указан'}</div>
+    <div style="margin-top:8px">
+      <span>Баланс: <strong style="color:var(--accent)">${(u.balance||0).toLocaleString('ru-RU')} сум</strong></span>
+      &nbsp;&nbsp;
+      <span>QR: ${u.qr_active ? '<strong style="color:var(--success)">активен</strong>' : '<strong style="color:var(--danger)">не активен</strong>'}</span>
+    </div>
+  `;
+  document.getElementById('um-balance-amount').value = '';
+  document.getElementById('um-balance-mode').value = 'add';
+  const blockBtn = document.getElementById('um-block-btn');
+  if (u.is_blocked) {
+    blockBtn.textContent = '✅ Разблокировать';
+    blockBtn.className = 'btn btn-success w-full';
+  } else {
+    blockBtn.textContent = '🚫 Заблокировать';
+    blockBtn.className = 'btn btn-danger w-full';
+  }
+  document.getElementById('user-modal').classList.remove('hidden');
+}
+
+function closeUserModal() {
+  document.getElementById('user-modal').classList.add('hidden');
+  currentManagedUser = null;
+}
+
+async function applyBalanceChange() {
+  if (!currentManagedUser) return;
+  const raw = parseFloat(document.getElementById('um-balance-amount').value);
+  if (isNaN(raw)) { toast('Введите сумму', 'error'); return; }
+  const mode = document.getElementById('um-balance-mode').value;
+
+  let newBalance;
+  const cur = currentManagedUser.balance || 0;
+  if (mode === 'set') newBalance = raw;
+  else if (mode === 'subtract') newBalance = Math.max(0, cur - Math.abs(raw));
+  else newBalance = cur + Math.abs(raw);
+
+  if (newBalance < 0) newBalance = 0;
+
+  // Прямой UPDATE — service_role не блокируется RLS
+  const { error } = await sb.from('profiles').update({ balance: newBalance }).eq('id', currentManagedUser.id);
+  if (error) { toast('Ошибка: ' + error.message, 'error'); return; }
+
+  // Запись транзакции
+  const delta = newBalance - cur;
+  await sb.from('transactions').insert({
+    user_id: currentManagedUser.id,
+    type: 'topup',
+    action: 'admin_topup',
+    amount: delta,
+    note: 'Изменено администратором (' + (mode === 'set' ? 'выставлен' : mode === 'subtract' ? 'списано' : 'добавлено') + ')'
+  });
+
+  currentManagedUser.balance = newBalance;
+  document.getElementById('um-modal-info').querySelector('strong').textContent = newBalance.toLocaleString('ru-RU') + ' сум';
+
+  toast('Баланс обновлён! Новый: ' + newBalance.toLocaleString('ru-RU') + ' сум', 'success');
+  loadAllUsers();
+}
+
+async function removeUserQR() {
+  if (!currentManagedUser) return;
+  if (!confirm('Удалить QR-код пользователя ' + (currentManagedUser.email || '') + '?')) return;
+
+  const { error } = await sb.from('profiles').update({ qr_active: false }).eq('id', currentManagedUser.id);
+  if (error) { toast('Ошибка: ' + error.message, 'error'); return; }
+
+  await sb.from('transactions').insert({
+    user_id: currentManagedUser.id,
+    type: 'purchase',
+    action: 'admin_qr_removed',
+    amount: 0,
+    note: 'QR-код удалён администратором'
+  });
+
+  currentManagedUser.qr_active = false;
+  toast('QR-код удалён', 'success');
+  loadAllUsers();
+}
+
+async function toggleBlockUser() {
+  if (!currentManagedUser) return;
+  const newState = !currentManagedUser.is_blocked;
+  if (newState && !confirm('Заблокировать пользователя ' + (currentManagedUser.email || '') + '? Его страница станет недоступна.')) return;
+
+  const { error } = await sb.from('profiles').update({
+    is_blocked: newState,
+    blocked_at: newState ? new Date().toISOString() : null,
+    blocked_reason: newState ? 'Заблокирован администратором' : null
+  }).eq('id', currentManagedUser.id);
+
+  if (error) { toast('Ошибка: ' + error.message, 'error'); return; }
+
+  await sb.from('transactions').insert({
+    user_id: currentManagedUser.id,
+    type: 'purchase',
+    action: 'admin_block_toggle',
+    amount: 0,
+    note: newState ? 'Аккаунт заблокирован администратором' : 'Аккаунт разблокирован администратором'
+  });
+
+  currentManagedUser.is_blocked = newState;
+  const blockBtn = document.getElementById('um-block-btn');
+  if (newState) {
+    blockBtn.textContent = '✅ Разблокировать';
+    blockBtn.className = 'btn btn-success w-full';
+  } else {
+    blockBtn.textContent = '🚫 Заблокировать';
+    blockBtn.className = 'btn btn-danger w-full';
+  }
+  toast(newState ? 'Пользователь заблокирован' : 'Пользователь разблокирован', 'success');
+  loadAllUsers();
+}
+
+// =================== PRICES ===================
+async function loadPrices() {
+  const { data } = await sb.from('settings').select('key,value,label');
+  if (!data) return;
+  allPrices = {};
+  data.forEach(r => { allPrices[r.key] = r.value; });
+  const list = document.getElementById('prices-list');
+  list.innerHTML = data.map(row => `
+    <div class="price-edit">
+      <span style="flex:1;font-weight:500">${row.label || ACTION_LABELS[row.key] || row.key}</span>
+      <input type="number" class="form-control" id="price-${row.key}" value="${row.value}" style="width:130px" min="0">
+      <span style="color:var(--muted);font-size:13px">сум</span>
+    </div>
+  `).join('');
+}
+
+async function savePrices() {
+  for (const key of Object.keys(allPrices)) {
+    const inp = document.getElementById('price-' + key);
+    if (!inp) continue;
+    const val = parseInt(inp.value);
+    if (!isNaN(val) && val >= 0) {
+      const { error } = await sb.from('settings').update({ value: String(val) }).eq('key', key);
+      if (error) { toast('Ошибка сохранения ' + key + ': ' + error.message, 'error'); return; }
+    }
+  }
+  toast('Цены сохранены!', 'success');
+}
+
+// =================== THEMES ===================
+async function loadThemes() {
+  const { data, error } = await sb.from('themes').select('*').order('created_at');
+  if (error || !data) { toast('Ошибка загрузки тем: ' + (error?.message||''), 'error'); return; }
+  const grid = document.getElementById('themes-admin-grid');
+  const STANDARD = ['classic','dark','neon','minimal','luxury'];
+  grid.innerHTML = data.map(t => {
+    const previewStyle = `background:${t.css_gradient||t.css_card_bg};border:2px solid ${t.css_card_border};${t.css_card_shadow?'box-shadow:'+t.css_card_shadow:''}`;
+    const isStd = STANDARD.includes(t.id);
+    return `
+      <div class="theme-admin-card">
+        <div class="theme-admin-preview" style="${previewStyle}">
+          <span class="theme-label">${t.id}</span>
+        </div>
+        <div class="theme-admin-info">
+          <strong>${esc(t.name)}</strong>
+          <div style="font-size:12px;color:var(--muted)">${t.is_dark ? '🌙 Тёмная' : '☀️ Светлая'}</div>
+          <div class="theme-admin-actions">
+            <button class="btn btn-outline btn-sm" style="flex:1" onclick='editTheme(${JSON.stringify(t).replace(/"/g,"&quot;")})'>✏️ Изменить</button>
+            ${!isStd ? `<button class="btn btn-danger btn-sm" onclick="deleteTheme('${t.id}','${esc(t.name)}')">🗑</button>` : ''}
+          </div>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+function openThemeModal(theme = null) {
+  editingThemeId = theme ? theme.id : null;
+  document.getElementById('modal-title').textContent = theme ? 'Изменить тему' : 'Создать тему';
+  document.getElementById('t-id').value = theme?.id || '';
+  document.getElementById('t-id').disabled = !!theme;
+  document.getElementById('t-name').value = theme?.name || '';
+
+  const bg = theme?.css_card_bg || '#1a1e28';
+  const border = theme?.css_card_border || '#5b6cff';
+  const text = theme?.css_text || '#e8e9ec';
+
+  document.getElementById('t-bg').value = bg; document.getElementById('t-bg-picker').value = toHex(bg);
+  document.getElementById('t-border').value = border; document.getElementById('t-border-picker').value = toHex(border);
+  document.getElementById('t-text').value = text; document.getElementById('t-text-picker').value = toHex(text);
+  document.getElementById('t-shadow').value = theme?.css_card_shadow || '';
+  document.getElementById('t-gradient').value = theme?.css_gradient || '';
+  document.getElementById('t-dark').value = theme ? String(theme.is_dark) : 'true';
+  document.getElementById('id-hint').textContent = '';
+
+  themeStickers = Array.isArray(theme?.decorations) ? JSON.parse(JSON.stringify(theme.decorations)) : [];
+  selectedStickerIndex = null;
+  switchThemeTab('colors');
+  renderStickerPalette();
+  updatePreview();
+  renderStickers();
+  document.getElementById('theme-modal').classList.remove('hidden');
+}
+
+function editTheme(t) { openThemeModal(t); }
+function closeThemeModal() { document.getElementById('theme-modal').classList.add('hidden'); editingThemeId = null; }
+
+function toHex(c) { return /^#[0-9a-fA-F]{3,6}$/.test(c) ? c : '#1a1e28'; }
+function syncColor(pid, tid) { document.getElementById(tid).value = document.getElementById(pid).value; updatePreview(); }
+function syncPicker(tid, pid) { const v = document.getElementById(tid).value; if (/^#[0-9a-fA-F]{6}$/.test(v)) document.getElementById(pid).value = v; }
+function validateId(inp) { inp.value = inp.value.replace(/[^a-z0-9_-]/g,''); }
+
+function updatePreview() {
+  const bg = document.getElementById('t-bg').value || '#1a1e28';
+  const border = document.getElementById('t-border').value || '#5b6cff';
+  const text = document.getElementById('t-text').value || '#e8e9ec';
+  const shadow = document.getElementById('t-shadow').value || '';
+  const gradient = document.getElementById('t-gradient').value || '';
+  const card = document.getElementById('client-preview-card');
+  if (card) {
+    card.style.background = gradient || bg;
+    card.style.borderColor = border;
+    card.style.boxShadow = shadow || 'none';
+    card.style.color = text;
+    const c = card.querySelector('.client-preview-contact');
+    if (c) { c.style.borderColor = border; c.style.color = border; c.style.background = border + '20'; }
+  }
+}
+
+// STICKERS
+const STICKER_SET = ['🔥','⭐','✨','💎','🏆','⚡','🚀','❤️','👑','🎯','🌟','🍀','🎵','💯','🦾','🛡️','🏁','🌈'];
+let themeStickers = [], selectedStickerIndex = null;
+
+function switchThemeTab(tab) {
+  document.querySelectorAll('.theme-tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+  document.getElementById('theme-tab-colors').classList.toggle('hidden', tab !== 'colors');
+  document.getElementById('theme-tab-stickers').classList.toggle('hidden', tab !== 'stickers');
+}
+
+function renderStickerPalette() {
+  document.getElementById('sticker-palette').innerHTML =
+    STICKER_SET.map(e => `<button type="button" onclick="addSticker('${e}')">${e}</button>`).join('');
+}
+
+function addSticker(emoji) {
+  themeStickers.push({ emoji, x: 45, y: 10, size: 28, rotate: 0 });
+  renderStickers(); selectSticker(themeStickers.length - 1);
+}
+
+function renderStickers() {
+  const layer = document.getElementById('client-preview-stickers');
+  document.getElementById('sticker-count').textContent = themeStickers.length;
+  layer.innerHTML = themeStickers.map((s, i) => `
+    <span class="placed-sticker ${i === selectedStickerIndex ? 'selected' : ''}"
+      style="left:${s.x}%;top:${s.y}%;font-size:${s.size}px;transform:translate(-50%,-50%) rotate(${s.rotate}deg);pointer-events:all"
+      data-index="${i}" onmousedown="startDragSticker(event,${i})" ontouchstart="startDragSticker(event,${i})"
+      onclick="selectSticker(${i})">${s.emoji}</span>
+  `).join('');
+}
+
+function selectSticker(i) {
+  selectedStickerIndex = i;
+  const s = themeStickers[i];
+  if (s) { document.getElementById('sticker-size-slider').value = s.size; document.getElementById('sticker-rotate-slider').value = s.rotate; }
+  renderStickers();
+}
+
+function resizeSelectedSticker(val) { if (selectedStickerIndex !== null) { themeStickers[selectedStickerIndex].size = parseInt(val); renderStickers(); } }
+function rotateSelectedSticker(val) { if (selectedStickerIndex !== null) { themeStickers[selectedStickerIndex].rotate = parseInt(val); renderStickers(); } }
+function removeSelectedSticker() { if (selectedStickerIndex === null) return; themeStickers.splice(selectedStickerIndex, 1); selectedStickerIndex = null; renderStickers(); }
+
+function startDragSticker(evt, i) {
+  evt.preventDefault(); selectSticker(i);
+  const card = document.getElementById('client-preview-card');
+  const rect = card.getBoundingClientRect();
+  function move(e) {
+    const pt = e.touches ? e.touches[0] : e;
+    themeStickers[i].x = Math.round(Math.max(0, Math.min(100, ((pt.clientX - rect.left) / rect.width) * 100)));
+    themeStickers[i].y = Math.round(Math.max(0, Math.min(100, ((pt.clientY - rect.top) / rect.height) * 100)));
+    renderStickers();
+  }
+  function up() { document.removeEventListener('mousemove', move); document.removeEventListener('mouseup', up); document.removeEventListener('touchmove', move); document.removeEventListener('touchend', up); }
+  document.addEventListener('mousemove', move); document.addEventListener('mouseup', up);
+  document.addEventListener('touchmove', move, { passive: false }); document.addEventListener('touchend', up);
+}
+
+async function saveTheme() {
+  const id = (document.getElementById('t-id').value || editingThemeId || '').trim();
+  const name = document.getElementById('t-name').value.trim();
+  const bg = document.getElementById('t-bg').value.trim();
+  const border = document.getElementById('t-border').value.trim();
+  const text = document.getElementById('t-text').value.trim();
+  const shadow = document.getElementById('t-shadow').value.trim() || null;
+  const gradient = document.getElementById('t-gradient').value.trim() || null;
+  const isDark = document.getElementById('t-dark').value === 'true';
+
+  if (!id) { toast('Введите ID темы', 'error'); return; }
+  if (!name) { toast('Введите название', 'error'); return; }
+
+  const row = {
+    id, name,
+    css_card_bg: bg, css_card_border: border, css_text: text,
+    css_card_shadow: shadow, css_gradient: gradient,
+    is_dark: isDark,
+    decorations: themeStickers
+  };
+
+  let error;
+  if (editingThemeId) {
+    const res = await sb.from('themes').update(row).eq('id', editingThemeId);
+    error = res.error;
+  } else {
+    const res = await sb.from('themes').insert(row);
+    error = res.error;
+  }
+
+  if (error) { toast('Ошибка: ' + error.message, 'error'); return; }
+  toast(editingThemeId ? 'Тема обновлена!' : 'Тема создана!', 'success');
+  closeThemeModal();
+  loadThemes();
+}
+
+async function deleteTheme(id, name) {
+  if (!confirm(`Удалить тему «${name}»?`)) return;
+  const { error } = await sb.from('themes').delete().eq('id', id);
+  if (error) { toast('Ошибка: ' + error.message, 'error'); return; }
+  toast('Тема удалена', 'success');
+  loadThemes();
+}
+
+// =================== NEWSLETTER ===================
+async function loadRecipientsCount() {
+  const { data } = await sb.from('profiles').select('id').eq('is_blocked', false).not('email', 'is', null);
+  document.getElementById('nl-count').textContent = `Получателей: ${data?.length || 0}`;
+}
+
+async function sendNewsletter() {
+  const subject = document.getElementById('nl-subject').value.trim();
+  const body = document.getElementById('nl-body').value.trim();
+  if (!subject || !body) { toast('Заполните тему и текст', 'error'); return; }
+  if (!confirm('Отправить рассылку?')) return;
+
+  const btn = document.getElementById('nl-btn');
+  btn.disabled = true; btn.textContent = 'Отправка…';
+
+  const { data, error } = await sb.functions.invoke('send-newsletter', { body: { subject, body } });
+
+  btn.disabled = false; btn.textContent = '📨 Отправить';
+  if (error) { toast('Ошибка: ' + error.message, 'error'); return; }
+  toast('Рассылка отправлена: ' + (data?.sent || 0) + ' писем', 'success');
+}
+
+// =================== UTILS ===================
+function esc(str) {
+  if (!str) return str;
+  const d = document.createElement('div');
+  d.textContent = str;
+  return d.innerHTML;
+}
+
+async function logout() { await sb.auth.signOut(); window.location.href = 'login.html'; }
+
+function toast(msg, type = 'success') {
+  const c = document.getElementById('toast-container');
+  const t = document.createElement('div');
+  t.className = 'toast ' + type;
+  t.textContent = (type === 'success' ? '✅ ' : '❌ ') + msg;
+  c.appendChild(t);
+  setTimeout(() => t.remove(), 3500);
+}
+
+init();
+</script>
+</body>
+</html>

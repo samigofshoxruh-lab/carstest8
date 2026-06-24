@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Авто — CarQR</title>
+<link rel="stylesheet" href="css/style.css">
+<style>
+/* Баннер регистрации сверху */
+.reg-banner {
+  background: linear-gradient(90deg, rgba(91,108,255,.15), rgba(139,92,246,.15));
+  border-bottom: 1px solid var(--accent);
+  padding: 10px 20px;
+  display: flex; align-items: center; justify-content: center;
+  gap: 12px; flex-wrap: wrap;
+  font-size: 13px; text-align: center;
+}
+.reg-banner a.reg-btn {
+  background: var(--accent); color: #fff;
+  padding: 6px 16px; border-radius: 99px;
+  font-size: 13px; font-weight: 600; text-decoration: none;
+  white-space: nowrap; transition: background .2s;
+}
+.reg-banner a.reg-btn:hover { background: var(--accent2); }
+
+.public-page {
+  min-height: 100vh;
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  padding: 32px 20px;
+}
+.public-card {
+  background: var(--bg2); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 28px;
+  max-width: 440px; width: 100%; text-align: center;
+  transition: all .3s; position: relative; overflow: hidden;
+}
+.public-card-stickers { position: absolute; inset: 0; pointer-events: none; z-index: 2; }
+.public-card-stickers span { position: absolute; line-height: 1; user-select: none; }
+
+/* Фото слайдер */
+.car-photos-slider {
+  width: 100%; margin-bottom: 16px;
+  border-radius: 12px; overflow: hidden;
+  position: relative; background: var(--bg3);
+}
+.car-photos-slider img {
+  width: 100%; max-height: 220px; object-fit: cover;
+  display: none;
+}
+.car-photos-slider img.active { display: block; }
+.slider-dots {
+  display: flex; justify-content: center; gap: 6px;
+  padding: 8px 0 4px;
+}
+.slider-dot {
+  width: 6px; height: 6px; border-radius: 50%;
+  background: var(--border); transition: background .2s; cursor: pointer;
+}
+.slider-dot.active { background: var(--accent); }
+.slider-nav {
+  position: absolute; top: 50%; transform: translateY(-50%);
+  width: 100%; display: flex; justify-content: space-between;
+  pointer-events: none; padding: 0 6px;
+}
+.slider-btn {
+  background: rgba(0,0,0,.5); color:#fff; border: none;
+  width: 30px; height: 30px; border-radius: 50%; cursor: pointer;
+  font-size: 14px; pointer-events: all; display: flex; align-items: center; justify-content: center;
+  transition: background .2s;
+}
+.slider-btn:hover { background: rgba(0,0,0,.8); }
+
+.public-plate {
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: 28px; font-weight: 700; letter-spacing: 2px; margin: 10px 0 6px;
+}
+.contact-links { display: flex; flex-direction: column; gap: 10px; margin-top: 14px; }
+.public-contact {
+  display: inline-flex; align-items: center; justify-content: center; gap: 10px;
+  padding: 12px 24px; border-radius: 99px;
+  background: var(--accent-glow); border: 1px solid var(--accent); color: var(--accent);
+  font-weight: 600; text-decoration: none; transition: all .2s;
+}
+.public-contact:hover { background: var(--accent); color: #fff; }
+.public-contact.phone-btn {
+  background: rgba(52,163,115,.1); border-color: var(--success); color: var(--success);
+}
+.public-contact.phone-btn:hover { background: var(--success); color: #fff; }
+
+/* Темы */
+.theme-classic .public-card { background: #1a1e28; border-color: #2a2f3e; }
+.theme-dark    .public-card { background: #0a0a0a; border-color: #1a1a1a; }
+.theme-neon    .public-card { background: #0a0a1a; border-color: #00ffaa; box-shadow: 0 0 40px rgba(0,255,170,.2); }
+.theme-minimal .public-card { background: #f8f9fa; border-color: #dee2e6; color: #111; }
+.theme-minimal .text-muted  { color: #6c757d; }
+.theme-minimal .public-plate { color: #111; }
+.theme-minimal .public-contact { background: #e9ecef; border-color: #adb5bd; color: #212529; }
+.theme-minimal .public-contact:hover { background: #212529; color: #fff; }
+.theme-luxury  .public-card { background: #1a1408; border-color: #b8860b; box-shadow: 0 0 60px rgba(184,134,11,.15); }
+</style>
+</head>
+<body>
+
+<!-- Баннер регистрации — всегда видим -->
+<div class="reg-banner">
+  <span>🚗 Защитите свой автомобиль — получите QR-наклейку для быстрой связи</span>
+  <a href="register.html" class="reg-btn">Зарегистрироваться бесплатно →</a>
+</div>
+
+<div id="loader" class="spinner" style="margin-top:15vh;"></div>
+
+<div id="public-page" class="public-page hidden">
+  <div class="public-card" id="public-card">
+    <div class="public-card-stickers" id="public-card-stickers"></div>
+
+
+    <!-- Фото слайдер -->
+    <div class="car-photos-slider" id="photo-slider" style="display:none">
+      <div id="slider-imgs"></div>
+      <div class="slider-nav">
+        <button class="slider-btn" onclick="sliderPrev()">‹</button>
+        <button class="slider-btn" onclick="sliderNext()">›</button>
+      </div>
+    </div>
+    <div id="slider-dots" class="slider-dots"></div>
+
+    <svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="margin-bottom:6px;color:var(--accent)">
+      <path d="M5 17h14l1.5-5.5a1 1 0 0 0-.4-1.1L17 8H7L4 10.4a1 1 0 0 0-.4 1.1L5 17z"/>
+      <circle cx="7.5" cy="17" r="1.5"/><circle cx="16.5" cy="17" r="1.5"/>
+    </svg>
+    <div class="public-plate" id="public-plate">—</div>
+    <div class="text-muted" style="font-size:14px;margin-bottom:4px" id="public-owner"></div>
+
+    <div class="contact-links" id="contact-links"></div>
+
+    <div style="margin-top:20px;font-size:12px;color:var(--muted)">Сканируйте QR-код на стекле авто</div>
+  </div>
+
+  <p style="margin-top:20px;font-size:13px;color:var(--muted)">CarQR — быстрая связь с владельцем</p>
+</div>
+
+<div id="not-found" class="public-page hidden">
+  <div class="public-card" style="text-align:center;padding:40px">
+    <div style="font-size:48px;margin-bottom:16px">❓</div>
+    <h2 style="margin-bottom:8px">Профиль не найден</h2>
+    <p class="text-muted">QR-код недействителен или профиль не активирован.</p>
+    <a href="index.html" class="btn btn-primary" style="margin-top:20px">На главную</a>
+  </div>
+</div>
+
+<div id="blocked-page" class="public-page hidden">
+  <div class="public-card" style="text-align:center;padding:40px">
+    <div style="font-size:48px;margin-bottom:16px">🚫</div>
+    <h2 style="margin-bottom:8px">Профиль заблокирован</h2>
+    <p class="text-muted">Этот профиль временно недоступен.</p>
+    <a href="index.html" class="btn btn-primary" style="margin-top:20px">На главную</a>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+const { createClient } = supabase;
+const sb = createClient(
+  'https://dwigxginzpjdcpsssznz.supabase.co',
+  'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImR3aWd4Z2luenBqZGNwc3Nzem56Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODIxNDA0NzksImV4cCI6MjA5NzcxNjQ3OX0.jpM8TEX4WESwnLEMfNuxz1QGKHLR0a3QBaApKXXrxhQ'
+);
+
+const userId = new URLSearchParams(window.location.search).get('id');
+let sliderIndex = 0, sliderPhotos = [];
+
+async function loadPublicProfile() {
+  const hide = () => document.getElementById('loader').classList.add('hidden');
+
+  if (!userId) { hide(); showNotFound(); return; }
+
+  const { data: profile, error } = await sb
+    .from('public_car_profiles')
+    .select('*')
+    .eq('id', userId)
+    .single();
+
+  if (error || !profile) { hide(); showNotFound(); return; }
+
+  if (profile.is_blocked) { hide(); document.getElementById('blocked-page').classList.remove('hidden'); return; }
+
+  // Тема
+  const theme = profile.theme || 'classic';
+  const STANDARD = ['classic','dark','neon','minimal','luxury'];
+  document.body.className += ' theme-' + theme;
+
+  // Тема (стандартная или кастомная) — подгружаем decorations/gradient в любом случае
+  const { data: td } = await sb.from('themes').select('*').eq('id', theme).maybeSingle();
+  if (td) {
+    const card = document.getElementById('public-card');
+    if (!STANDARD.includes(theme)) {
+      card.style.background  = td.css_gradient || td.css_card_bg;
+      card.style.borderColor = td.css_card_border;
+      if (td.css_card_shadow) card.style.boxShadow = td.css_card_shadow;
+      if (td.css_text) card.style.color = td.css_text;
+    } else if (td.css_gradient) {
+      card.style.background = td.css_gradient;
+    }
+    if (Array.isArray(td.decorations) && td.decorations.length) {
+      renderCardStickers(td.decorations);
+    }
+  }
+
+  // Фото
+  const { data: photos } = await sb.from('car_photos').select('url').eq('user_id', userId).order('created_at');
+  if (photos && photos.length > 0) {
+    sliderPhotos = photos.map(p => p.url);
+    buildSlider(sliderPhotos);
+  } else if (profile.car_photo_url) {
+    sliderPhotos = [profile.car_photo_url];
+    buildSlider(sliderPhotos);
+  }
+
+  document.getElementById('public-plate').textContent = profile.car_plate || 'Номер не указан';
+  document.getElementById('public-owner').textContent = profile.full_name  || 'Владелец';
+
+  // Контакты
+  const ct = profile.contact_type || 'telegram';
+  const links = document.getElementById('contact-links');
+  links.innerHTML = '';
+
+  if ((ct === 'telegram' || ct === 'both') && profile.telegram) {
+    const tgUser = profile.telegram.replace(/^@/, '');
+    const a = document.createElement('a');
+    a.className = 'public-contact';
+    a.href = 'https://t.me/' + tgUser;
+    a.target = '_blank';
+    a.textContent = '📱 @' + tgUser;
+    links.appendChild(a);
+  }
+
+  if ((ct === 'phone' || ct === 'both') && profile.phone) {
+    const tel = profile.phone.replace(/[^0-9+]/g,'');
+    const a = document.createElement('a');
+    a.className = 'public-contact phone-btn';
+    a.href = 'tel:' + tel;
+    a.textContent = '📞 ' + profile.phone;
+    links.appendChild(a);
+  }
+
+  if (!links.children.length) {
+    links.innerHTML = '<p class="text-muted" style="font-size:13px">Контакт не указан</p>';
+  }
+
+  hide();
+  document.getElementById('public-page').classList.remove('hidden');
+}
+
+function renderCardStickers(decorations) {
+  const layer = document.getElementById('public-card-stickers');
+  if (!layer) return;
+  layer.innerHTML = decorations.map(s => `
+    <span style="left:${s.x}%;top:${s.y}%;font-size:${s.size || 28}px;transform:translate(-50%,-50%) rotate(${s.rotate || 0}deg)">${s.emoji}</span>
+  `).join('');
+}
+
+function buildSlider(photos) {
+  if (!photos.length) return;
+  const slider = document.getElementById('photo-slider');
+  const imgs   = document.getElementById('slider-imgs');
+  const dots   = document.getElementById('slider-dots');
+  slider.style.display = '';
+
+  imgs.innerHTML = photos.map((url, i) =>
+    `<img src="${url}" alt="Авто" class="${i===0?'active':''}" loading="lazy">`
+  ).join('');
+
+  if (photos.length > 1) {
+    dots.innerHTML = photos.map((_,i) =>
+      `<div class="slider-dot ${i===0?'active':''}" onclick="goSlide(${i})"></div>`
+    ).join('');
+  }
+
+  // Скрываем навигацию если фото одно
+  slider.querySelectorAll('.slider-btn').forEach(b => {
+    b.style.display = photos.length > 1 ? '' : 'none';
+  });
+}
+
+function goSlide(idx) {
+  const imgs = document.querySelectorAll('#slider-imgs img');
+  const dots = document.querySelectorAll('.slider-dot');
+  imgs.forEach((im,i) => im.classList.toggle('active', i===idx));
+  dots.forEach((d, i) => d.classList.toggle('active', i===idx));
+  sliderIndex = idx;
+}
+
+function sliderPrev() {
+  const n = sliderPhotos.length;
+  goSlide((sliderIndex - 1 + n) % n);
+}
+
+function sliderNext() {
+  goSlide((sliderIndex + 1) % sliderPhotos.length);
+}
+
+function showNotFound() {
+  document.getElementById('not-found').classList.remove('hidden');
+}
+
+loadPublicProfile();
+</script>
+</body>
+</html>

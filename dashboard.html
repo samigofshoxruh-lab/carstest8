@@ -1,0 +1,880 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Кабинет — CarQR</title>
+<link rel="stylesheet" href="css/style.css">
+<style>
+.tp-classic{background:linear-gradient(to bottom,#1a1e28 50%,#252a38)}
+.tp-dark{background:linear-gradient(to bottom,#000 50%,#111)}
+.tp-neon{background:linear-gradient(to bottom,#0a0a1a 50%,#0d1117);box-shadow:inset 0 0 20px rgba(0,255,170,.1)}
+.tp-minimal{background:linear-gradient(to bottom,#f8f9fa 50%,#e9ecef)}
+.tp-luxury{background:linear-gradient(135deg,#1a1408 50%,#2a1f08)}
+.balance-card{background:linear-gradient(135deg,rgba(91,108,255,.2),rgba(139,92,246,.15));border:1px solid var(--accent);border-radius:var(--radius);padding:20px}
+.pay-method{border:1px solid var(--border);border-radius:var(--radius);padding:14px;cursor:pointer;transition:border-color .2s;display:flex;align-items:center;gap:12px}
+.pay-method:hover{border-color:var(--accent)}
+.pay-method input[type=radio]{accent-color:var(--accent)}
+.search-results{display:flex;flex-direction:column;gap:10px;margin-top:14px}
+</style>
+</head>
+<body>
+
+<!-- NAVBAR -->
+<nav class="navbar">
+  <div class="navbar-inner">
+    <a href="index.html" class="logo" style="text-decoration:none">
+      <svg width="130" height="34" viewBox="0 0 180 48" xmlns="http://www.w3.org/2000/svg">
+        <defs><linearGradient id="lg1" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" style="stop-color:#5b6cff"/><stop offset="100%" style="stop-color:#8b5cf6"/></linearGradient></defs>
+        <rect x="0" y="6" width="36" height="36" rx="8" fill="url(#lg1)"/>
+        <rect x="6" y="12" width="9" height="9" rx="1.5" fill="white"/>
+        <rect x="21" y="12" width="9" height="9" rx="1.5" fill="white"/>
+        <rect x="6" y="27" width="9" height="9" rx="1.5" fill="white"/>
+        <rect x="21" y="21" width="4" height="4" rx="1" fill="white"/>
+        <rect x="27" y="21" width="3" height="4" rx="1" fill="white"/>
+        <rect x="21" y="27" width="4" height="4" rx="1" fill="white"/>
+        <rect x="27" y="32" width="3" height="4" rx="1" fill="white"/>
+        <text x="46" y="32" font-family="'Space Grotesk','Inter',sans-serif" font-size="26" font-weight="700" fill="#e8e9ec">Car</text>
+        <text x="94" y="32" font-family="'Space Grotesk','Inter',sans-serif" font-size="26" font-weight="800" fill="url(#lg1)">QR</text>
+      </svg>
+    </a>
+    <div class="nav-links">
+      <span id="nav-balance" class="badge badge-accent"></span>
+      <a href="dashboard.html" class="active"><span class="nav-text">Кабинет</span></a>
+      <a href="#" onclick="logout()"><span class="nav-text">Выйти</span></a>
+    </div>
+  </div>
+</nav>
+
+<!-- DESKTOP SIDEBAR + CONTENT -->
+<div class="dash-layout">
+  <aside class="sidebar">
+    <div class="sidebar-section-label">Главное</div>
+    <a class="sidebar-link active" onclick="showTab('overview',this)">
+      <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>Обзор
+    </a>
+    <a class="sidebar-link" onclick="showTab('profile',this)">
+      <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/></svg>Профиль
+    </a>
+    <a class="sidebar-link" onclick="showTab('qr',this)">
+      <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="3" width="5" height="5"/><rect x="16" y="3" width="5" height="5"/><rect x="3" y="16" width="5" height="5"/><path d="M16 16h5v5M16 21h3M21 16v3"/></svg>QR-код
+    </a>
+    <a class="sidebar-link" onclick="showTab('theme',this)">
+      <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/></svg>Темы
+    </a>
+    <div class="sidebar-divider"></div>
+    <div class="sidebar-section-label">Финансы</div>
+    <a class="sidebar-link" onclick="showTab('balance',this)">
+      <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"/></svg>Баланс
+    </a>
+    <a class="sidebar-link" onclick="showTab('history',this)">
+      <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg>История
+    </a>
+    <div class="sidebar-divider"></div>
+    <div class="sidebar-section-label">Поиск</div>
+    <a class="sidebar-link" onclick="showTab('search',this)">
+      <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.35-4.35"/></svg>По номеру авто
+    </a>
+  </aside>
+
+  <main class="dash-content">
+    <div id="loader" class="spinner"></div>
+
+    <!-- OVERVIEW -->
+    <div id="tab-overview" class="hidden">
+      <h2 style="font-size:22px;margin-bottom:18px">Добро пожаловать, <span id="ov-name"></span>!</h2>
+      <div class="stats-row mb-8">
+        <div class="card stat-card">
+          <div class="stat-label">Баланс</div>
+          <div class="stat-value" id="ov-balance">0</div>
+          <div class="stat-sub">сум</div>
+        </div>
+        <div class="card stat-card">
+          <div class="stat-label">QR-код</div>
+          <div class="stat-value" id="ov-qr">—</div>
+          <div class="stat-sub" id="ov-qr-sub"></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="flex justify-between items-center mb-4">
+          <h3>Ваш QR-код</h3>
+          <span id="ov-qr-status"></span>
+        </div>
+        <div id="ov-qr-display"></div>
+      </div>
+    </div>
+
+    <!-- PROFILE -->
+    <div id="tab-profile" class="hidden">
+      <h2 style="font-size:22px;margin-bottom:18px">Мой профиль</h2>
+      <div class="grid-2">
+        <div class="card">
+          <h3 style="margin-bottom:14px">Основная информация</h3>
+          <div class="form-group"><label>Имя</label><input type="text" id="p-name" class="form-control" placeholder="Ваше имя"></div>
+          <div class="form-group"><label>Номер автомобиля</label><input type="text" id="p-plate" class="form-control" placeholder="01A123BB" style="text-transform:uppercase"></div>
+          <div class="form-group">
+            <label>Показывать контакт</label>
+            <div class="contact-toggle">
+              <div class="toggle-btn" id="tog-tg"   onclick="toggleContact('telegram')">📱 Telegram</div>
+              <div class="toggle-btn" id="tog-ph"   onclick="toggleContact('phone')">📞 Телефон</div>
+              <div class="toggle-btn" id="tog-both" onclick="toggleContact('both')">📱📞 Оба</div>
+            </div>
+          </div>
+          <div class="form-group" id="tg-group"><label>Telegram (username)</label><input type="text" id="p-telegram" class="form-control" placeholder="@username"></div>
+          <div class="form-group hidden" id="ph-group"><label>Номер телефона</label><input type="text" id="p-phone" class="form-control" placeholder="+998 90 000 00 00" type="tel"></div>
+          <button class="btn btn-primary w-full" onclick="saveProfile()">Сохранить профиль</button>
+        </div>
+        <div class="card">
+          <h3 style="margin-bottom:14px">Фотографии автомобиля</h3>
+          <div id="photo-locked">
+            <div class="alert alert-info">🔒 Загрузка фото стоит <span id="photo-price"></span>.</div>
+            <button class="btn btn-outline w-full" onclick="buyFeature('add_photo', event)">Купить возможность</button>
+          </div>
+          <div id="photo-section" class="hidden">
+            <div id="photos-grid" class="photos-grid"></div>
+            <label class="btn btn-outline w-full" style="cursor:pointer" id="upload-label">
+              📷 Добавить фото
+              <input type="file" id="photo-file" accept="image/jpeg,image/png,image/webp,image/heic" style="display:none" onchange="uploadPhoto(this)">
+            </label>
+            <p class="text-muted" style="font-size:12px;margin-top:8px">Первое фото — главное на публичной странице</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- QR -->
+    <div id="tab-qr" class="hidden">
+      <h2 style="font-size:22px;margin-bottom:18px">Мой QR-код</h2>
+      <div class="card">
+        <div id="qr-locked" style="text-align:center;padding:16px">
+          <div style="font-size:52px;margin-bottom:14px">🔒</div>
+          <h3 style="margin-bottom:8px">QR-код не активирован</h3>
+          <p class="text-muted" style="margin-bottom:18px;font-size:14px">Активируйте QR-код — другие смогут найти вас через наклейку на авто</p>
+          <div class="alert alert-info" style="text-align:left;margin-bottom:16px">💡 Стоимость: <strong id="qr-price-display"></strong></div>
+          <button class="btn btn-primary w-full" onclick="activateQR()" id="activate-btn">Активировать QR-код</button>
+        </div>
+        <div id="qr-active" class="hidden">
+          <div class="qr-section">
+            <div style="display:flex;justify-content:center">
+              <div class="qr-wrap">
+                <canvas id="qr-canvas" width="260" height="260"></canvas>
+                <p class="qr-label">Сканируйте для перехода к профилю</p>
+              </div>
+            </div>
+            <div style="margin-top:18px;display:flex;gap:10px;justify-content:center;flex-wrap:wrap">
+              <button class="btn btn-primary" onclick="downloadQR()">⬇️ Скачать QR</button>
+              <a id="qr-link" href="#" target="_blank" class="btn btn-outline">🔗 Открыть страницу</a>
+            </div>
+            <p class="text-muted" style="margin-top:14px;font-size:12px;text-align:center">Эту страницу видят все, кто сканирует ваш QR</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- THEME -->
+    <div id="tab-theme" class="hidden">
+      <h2 style="font-size:22px;margin-bottom:18px">Тема страницы</h2>
+      <div class="card">
+        <p class="text-muted mb-4" style="font-size:14px">Купленные темы отмечены ✓ — смена между ними бесплатна</p>
+        <div class="themes-grid" id="themes-grid"></div>
+        <div style="margin-top:16px" id="theme-action"></div>
+      </div>
+    </div>
+
+    <!-- BALANCE -->
+    <div id="tab-balance" class="hidden">
+      <h2 style="font-size:22px;margin-bottom:18px">Баланс</h2>
+      <div class="balance-card mb-8">
+        <div style="font-size:12px;color:var(--muted);margin-bottom:4px">Ваш баланс</div>
+        <div style="font-size:38px;font-weight:800;font-family:'Space Grotesk',sans-serif" id="bal-display">0</div>
+        <div style="color:var(--muted);font-size:13px">сум</div>
+      </div>
+
+      <!-- ПОПОЛНЕНИЕ -->
+      <div class="card mb-8">
+        <h3 style="margin-bottom:16px">Пополнить баланс</h3>
+        <div class="form-group">
+          <label>Сумма пополнения</label>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">
+            <button class="btn btn-outline btn-sm" onclick="setAmount(10000)">10 000</button>
+            <button class="btn btn-outline btn-sm" onclick="setAmount(25000)">25 000</button>
+            <button class="btn btn-outline btn-sm" onclick="setAmount(50000)">50 000</button>
+            <button class="btn btn-outline btn-sm" onclick="setAmount(100000)">100 000</button>
+          </div>
+          <input type="number" id="topup-amount" class="form-control" placeholder="Введите сумму в сумах" min="5000">
+        </div>
+
+        <div class="form-group">
+          <label>Способ оплаты</label>
+          <div style="display:flex;flex-direction:column;gap:8px">
+            <label class="pay-method">
+              <input type="radio" name="pay-method" value="payme" checked>
+              <img src="https://payme.uz/favicon.ico" onerror="this.style.display='none'" width="22" height="22">
+              <div>
+                <div style="font-weight:600;font-size:14px">Payme</div>
+                <div style="font-size:12px;color:var(--muted)">Visa, Mastercard, Humo, UzCard</div>
+              </div>
+            </label>
+            <label class="pay-method">
+              <input type="radio" name="pay-method" value="click">
+              <div style="width:22px;height:22px;background:#1890ff;border-radius:4px;display:flex;align-items:center;justify-content:center;font-size:10px;color:#fff;font-weight:700">C</div>
+              <div>
+                <div style="font-weight:600;font-size:14px">Click</div>
+                <div style="font-size:12px;color:var(--muted)">Visa, Mastercard, Humo, UzCard</div>
+              </div>
+            </label>
+          </div>
+        </div>
+
+        <button class="btn btn-primary w-full" onclick="startPayment()">Оплатить</button>
+
+        <div class="divider"></div>
+        <div class="alert alert-info" style="font-size:13px">
+          ℹ️ После успешной оплаты баланс пополняется автоматически в течение нескольких минут. При проблемах — напишите администратору.
+        </div>
+      </div>
+
+      <div class="card">
+        <h3 style="margin-bottom:12px">Стоимость услуг</h3>
+        <div id="prices-list"></div>
+      </div>
+    </div>
+
+    <!-- HISTORY -->
+    <div id="tab-history" class="hidden">
+      <h2 style="font-size:22px;margin-bottom:18px">История операций</h2>
+      <div class="card">
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Дата</th><th>Действие</th><th>Сумма</th></tr></thead>
+            <tbody id="history-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- SEARCH -->
+    <div id="tab-search" class="hidden">
+      <h2 style="font-size:22px;margin-bottom:6px">Поиск по номеру авто</h2>
+      <p class="text-muted mb-8" style="font-size:14px">Введите номер или его часть, чтобы найти владельца</p>
+      <div class="card">
+        <div class="search-bar">
+          <input type="text" id="search-plate" class="form-control" placeholder="Например: 01A123" style="text-transform:uppercase" maxlength="10">
+          <button class="btn btn-primary" onclick="searchByPlate()">🔍 Найти</button>
+        </div>
+        <div id="search-results" class="search-results"></div>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<!-- MOBILE BOTTOM NAV -->
+<nav class="mobile-nav">
+  <div class="mobile-nav-inner">
+    <div class="mnav-item active" onclick="showTab('overview',this)" id="mnav-overview">
+      <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+      <span>Обзор</span>
+    </div>
+    <div class="mnav-item" onclick="showTab('profile',this)" id="mnav-profile">
+      <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/></svg>
+      <span>Профиль</span>
+    </div>
+    <div class="mnav-item" onclick="showTab('qr',this)" id="mnav-qr">
+      <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="3" width="5" height="5"/><rect x="16" y="3" width="5" height="5"/><rect x="3" y="16" width="5" height="5"/><path d="M16 16h5v5M16 21h3M21 16v3"/></svg>
+      <span>QR</span>
+    </div>
+    <div class="mnav-item" onclick="showTab('theme',this)" id="mnav-theme">
+      <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/></svg>
+      <span>Темы</span>
+    </div>
+    <div class="mnav-item" onclick="showTab('balance',this)" id="mnav-balance">
+      <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"/></svg>
+      <span>Баланс</span>
+    </div>
+    <div class="mnav-item" onclick="showTab('search',this)" id="mnav-search">
+      <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.35-4.35"/></svg>
+      <span>Поиск</span>
+    </div>
+  </div>
+</nav>
+
+<div id="toast-container"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/qr-creator@1.0.0/dist/qr-creator.min.js"></script>
+<script>
+const { createClient } = supabase;
+const sb = createClient(
+  'https://dwigxginzpjdcpsssznz.supabase.co',
+  'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImR3aWd4Z2luenBqZGNwc3Nzem56Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODIxNDA0NzksImV4cCI6MjA5NzcxNjQ3OX0.jpM8TEX4WESwnLEMfNuxz1QGKHLR0a3QBaApKXXrxhQ'
+);
+
+const SUPABASE_URL = 'https://dwigxginzpjdcpsssznz.supabase.co';
+// Payme merchant ID и Click service ID — замените на свои после регистрации
+const PAYME_MERCHANT_ID = 'ВСТАВЬТЕ_СВОЙ_MERCHANT_ID';
+const CLICK_SERVICE_ID  = 'ВСТАВЬТЕ_СВОЙ_SERVICE_ID';
+
+let user = null, profile = null, prices = {}, dbThemes = [], purchasedThemes = new Set(), selectedTheme = null;
+
+const THEMES = [
+  {id:'classic',name:'Classic',cls:'tp-classic'},
+  {id:'dark',   name:'Dark',   cls:'tp-dark'},
+  {id:'neon',   name:'Neon',   cls:'tp-neon'},
+  {id:'minimal',name:'Minimal',cls:'tp-minimal'},
+  {id:'luxury', name:'Luxury', cls:'tp-luxury'},
+];
+const ACTION_LABELS = {
+  get_qr:'Активация QR', change_theme:'Смена темы',
+  add_photo:'Фото авто', add_phone:'Контакт', topup:'Пополнение', admin_topup:'Пополнение (admin)'
+};
+
+// ===== INIT =====
+async function init() {
+  const { data:{user:u} } = await sb.auth.getUser();
+  if (!u) { window.location.href='login.html'; return; }
+  user = u;
+  const [{ data:p },{ data:s },{ data:pt }] = await Promise.all([
+    sb.from('profiles').select('*').eq('id',u.id).single(),
+    sb.from('settings').select('key,value'),
+    sb.from('purchased_themes').select('theme_id').eq('user_id',u.id)
+  ]);
+  profile = p || {id:u.id,email:u.email,balance:0,qr_active:false,theme:'classic'};
+  s?.forEach(r=>{ prices[r.key]=parseInt(r.value); });
+  pt?.forEach(r=>{ purchasedThemes.add(r.theme_id); });
+  purchasedThemes.add('classic'); // classic всегда бесплатна
+
+  if (profile.is_blocked) {
+    document.body.innerHTML = '<div style="min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;text-align:center"><div><div style="font-size:48px;margin-bottom:16px">🚫</div><h2 style="color:#fca5a5;font-family:sans-serif">Аккаунт заблокирован</h2><p style="color:#888;margin-top:8px;font-family:sans-serif">Обратитесь к администратору</p></div></div>';
+    return;
+  }
+
+  document.getElementById('loader').classList.add('hidden');
+  document.getElementById('nav-balance').textContent = (profile.balance||0).toLocaleString('ru-RU') + ' сум';
+  showTab('overview', document.querySelector('.sidebar-link'));
+}
+
+// ===== TABS =====
+function showTab(name, el) {
+  document.querySelectorAll('[id^="tab-"]').forEach(t=>t.classList.add('hidden'));
+  document.querySelectorAll('.sidebar-link,.mnav-item').forEach(l=>l.classList.remove('active'));
+  document.getElementById('tab-'+name)?.classList.remove('hidden');
+  if (el) el.classList.add('active');
+  // Sync mobile nav
+  const mn = document.getElementById('mnav-'+name);
+  if (mn) mn.classList.add('active');
+
+  if (name==='overview') renderOverview();
+  if (name==='profile')  renderProfile();
+  if (name==='qr')       renderQR();
+  if (name==='theme')    renderThemes();
+  if (name==='balance')  renderBalance();
+  if (name==='history')  renderHistory();
+}
+
+// ===== OVERVIEW =====
+function renderOverview() {
+  document.getElementById('ov-name').textContent = profile.full_name || profile.email;
+  document.getElementById('ov-balance').textContent = (profile.balance||0).toLocaleString('ru-RU');
+  document.getElementById('ov-qr').textContent = profile.qr_active ? '✅' : '❌';
+  document.getElementById('ov-qr-sub').textContent = profile.qr_active ? 'Активен' : 'Не активирован';
+  const display = document.getElementById('ov-qr-display');
+  if (profile.qr_active) {
+    document.getElementById('ov-qr-status').innerHTML = '<span class="badge badge-success">Активен</span>';
+    display.innerHTML = '<div style="display:flex;justify-content:center"><div style="background:#fff;padding:12px;border-radius:12px;display:inline-block"><div id="ov-qr-div"></div></div></div><div style="display:flex;gap:10px;justify-content:center;margin-top:14px;flex-wrap:wrap"><button class="btn btn-primary btn-sm" onclick="downloadQR()">⬇️ Скачать QR</button><a href="'+getProfileUrl()+'" target="_blank" class="btn btn-outline btn-sm">🔗 Открыть страницу</a></div>';
+    setTimeout(()=>makeQRSmall('ov-qr-div',getProfileUrl(),140),0);
+  } else {
+    document.getElementById('ov-qr-status').innerHTML = '<span class="badge badge-warn">Не активен</span>';
+    display.innerHTML = '<p class="text-muted" style="font-size:14px">QR не активирован. <a href="#" onclick="showTab(\'qr\',null)" style="color:var(--accent)">Активировать →</a></p>';
+  }
+}
+
+// ===== QR =====
+function getProfileUrl() {
+  return window.location.origin + window.location.pathname.replace('dashboard.html','') + 'car.html?id=' + user.id;
+}
+
+function makeQRSmall(divId, url, size) {
+  const el = document.getElementById(divId);
+  if (!el) return;
+  const c = document.createElement('canvas');
+  c.width=size; c.height=size; c.style.borderRadius='6px'; c.style.display='block';
+  el.innerHTML=''; el.appendChild(c);
+  QrCreator.render({text:url,radius:0,ecLevel:'M',fill:'#000',background:'#fff',size},c);
+}
+
+function drawQRWithLogo(canvasOrId, url, providedCanvas) {
+  const canvas = providedCanvas || (typeof canvasOrId === 'string' ? document.getElementById(canvasOrId) : canvasOrId);
+  if (!canvas) return;
+  canvas.width=260; canvas.height=260;
+  QrCreator.render({text:url,radius:0,ecLevel:'H',fill:'#000',background:'#fff',size:260},canvas);
+  const ctx=canvas.getContext('2d');
+  const size=260, logoSize=Math.round(size*.22), cx=size/2, cy=size/2, pad=9;
+  ctx.save(); ctx.beginPath(); ctx.arc(cx,cy,logoSize/2+pad,0,Math.PI*2);
+  ctx.fillStyle='#fff'; ctx.fill(); ctx.restore();
+  const r=logoSize*.28, lx=cx-logoSize/2, ly=cy-logoSize/2;
+  const g=ctx.createLinearGradient(lx,ly,lx+logoSize,ly+logoSize);
+  g.addColorStop(0,'#5b6cff'); g.addColorStop(1,'#8b5cf6');
+  ctx.save(); ctx.beginPath();
+  ctx.moveTo(lx+r,ly); ctx.lineTo(lx+logoSize-r,ly); ctx.arcTo(lx+logoSize,ly,lx+logoSize,ly+r,r);
+  ctx.lineTo(lx+logoSize,ly+logoSize-r); ctx.arcTo(lx+logoSize,ly+logoSize,lx+logoSize-r,ly+logoSize,r);
+  ctx.lineTo(lx+r,ly+logoSize); ctx.arcTo(lx,ly+logoSize,lx,ly+logoSize-r,r);
+  ctx.lineTo(lx,ly+r); ctx.arcTo(lx,ly,lx+r,ly,r); ctx.closePath();
+  ctx.fillStyle=g; ctx.fill(); ctx.restore();
+  ctx.save(); ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillStyle='#fff';
+  const fs1=Math.round(logoSize*.27), fs2=Math.round(logoSize*.31);
+  ctx.font=`700 ${fs1}px Inter,sans-serif`; ctx.fillText('Car',cx,cy-fs1*.3);
+  ctx.font=`800 ${fs2}px Inter,sans-serif`; ctx.fillText('QR',cx,cy+fs2*.55);
+  ctx.restore();
+}
+
+function renderQR() {
+  document.getElementById('qr-price-display').textContent=(prices.get_qr||10000).toLocaleString('ru-RU')+' сум';
+  if (profile.qr_active) {
+    document.getElementById('qr-locked').classList.add('hidden');
+    document.getElementById('qr-active').classList.remove('hidden');
+    document.getElementById('qr-link').href=getProfileUrl();
+    setTimeout(()=>drawQRWithLogo('qr-canvas',getProfileUrl()),50);
+  } else {
+    document.getElementById('qr-locked').classList.remove('hidden');
+    document.getElementById('qr-active').classList.add('hidden');
+  }
+}
+
+async function activateQR() {
+  if ((profile.balance||0)<(prices.get_qr||10000)){toast('Недостаточно средств','error');return;}
+  const btn=document.getElementById('activate-btn');
+  btn.disabled=true; btn.textContent='Активация...';
+  const {data,error}=await sb.rpc('activate_qr');
+  if (error){toast(error.message||'Ошибка','error');btn.disabled=false;btn.textContent='Активировать QR-код';return;}
+  const aRow=Array.isArray(data)?data[0]:data; if(aRow)Object.assign(profile,aRow);
+  document.getElementById('nav-balance').textContent=(profile.balance||0).toLocaleString('ru-RU')+' сум';
+  toast('QR-код активирован! 🎉','success');
+  renderQR();
+}
+
+function downloadQR() {
+  let srcCanvas = document.getElementById('qr-canvas');
+  if (!srcCanvas || !profile.qr_active) {
+    if (!profile.qr_active) { toast('QR-код не активирован', 'error'); return; }
+    // Канвас вкладки QR ещё не отрисован (например, скачивание из вкладки "Обзор") — рисуем во временный канвас
+    srcCanvas = document.createElement('canvas');
+    srcCanvas.id = '__tmp-qr-canvas';
+    drawQRWithLogo('__tmp-qr-canvas', getProfileUrl(), srcCanvas);
+  }
+  renderBrandedQR(srcCanvas);
+}
+
+function renderBrandedQR(srcCanvas) {
+  // Рендерим в 2x для чёткой печати на наклейке
+  const scale = 2;
+
+  const qrSize = 280;
+  const cardPad = 36;          // внешние поля карточки
+  const topBarH = 88;          // высота верхней зоны (лого + бренд)
+  const qrPanelPad = 22;       // белое поле панели вокруг QR
+  const gapAfterTop = 22;      // отступ между верхней зоной и панелью QR
+  const gapAfterQr = 22;       // отступ между панелью QR и нижним блоком
+  const bottomBarH = 86;       // высота нижнего блока призыва к действию
+  const cardRadius = 28;
+  const qrPanelRadius = 20;
+
+  const width = qrSize + qrPanelPad * 2 + cardPad * 2;
+  const height = cardPad + topBarH + gapAfterTop + qrPanelPad * 2 + qrSize + gapAfterQr + bottomBarH + cardPad;
+
+  const out = document.createElement('canvas');
+  out.width = width * scale;
+  out.height = height * scale;
+  out.style.width = width + 'px';
+  out.style.height = height + 'px';
+  const ctx = out.getContext('2d');
+  ctx.scale(scale, scale);
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = 'high';
+
+  // ===== Фон карточки: глубокий тёмный градиент (премиальный, не плоский чёрный) =====
+  const bgGrad = ctx.createLinearGradient(0, 0, width, height);
+  bgGrad.addColorStop(0, '#13131c');
+  bgGrad.addColorStop(1, '#0a0a10');
+  roundRect(ctx, 0, 0, width, height, cardRadius);
+  ctx.fillStyle = bgGrad;
+  ctx.fill();
+
+  // Тонкая внешняя рамка-акцент
+  roundRect(ctx, 0.75, 0.75, width - 1.5, height - 1.5, cardRadius);
+  ctx.strokeStyle = 'rgba(139,92,246,0.25)';
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+
+  // Декоративное мягкое сияние за лого (фирменный акцент)
+  const glow = ctx.createRadialGradient(width / 2, cardPad + topBarH / 2, 4, width / 2, cardPad + topBarH / 2, width * 0.42);
+  glow.addColorStop(0, 'rgba(91,108,255,0.18)');
+  glow.addColorStop(1, 'rgba(91,108,255,0)');
+  ctx.fillStyle = glow;
+  ctx.fillRect(0, 0, width, cardPad + topBarH + gapAfterTop);
+
+  // ===== Верхняя зона: лого-бейдж + название бренда =====
+  const badgeSize = 46;
+  const brandFont1 = "700 28px 'Space Grotesk', Inter, sans-serif";
+  const brandFont2 = "800 28px 'Space Grotesk', Inter, sans-serif";
+  ctx.font = brandFont1;
+  const carW = ctx.measureText('Car').width;
+  ctx.font = brandFont2;
+  const qrW = ctx.measureText('QR').width;
+  const brandTextW = carW + qrW;
+  const groupW = badgeSize + 14 + brandTextW;
+  const groupX = (width - groupW) / 2;
+  const badgeX = groupX;
+  const badgeY = cardPad + topBarH / 2 - badgeSize / 2;
+  const badgeCY = cardPad + topBarH / 2;
+
+  // Лёгкая тень под бейджем
+  ctx.save();
+  ctx.shadowColor = 'rgba(91,108,255,0.45)';
+  ctx.shadowBlur = 14;
+  ctx.shadowOffsetY = 3;
+  const badgeGrad = ctx.createLinearGradient(badgeX, badgeY, badgeX + badgeSize, badgeY + badgeSize);
+  badgeGrad.addColorStop(0, '#5b6cff');
+  badgeGrad.addColorStop(1, '#8b5cf6');
+  roundRect(ctx, badgeX, badgeY, badgeSize, badgeSize, 12);
+  ctx.fillStyle = badgeGrad;
+  ctx.fill();
+  ctx.restore();
+
+  // Мини QR-клетки внутри бейджа (как в фирменном лого)
+  ctx.fillStyle = '#ffffff';
+  const u = badgeSize / 36;
+  roundRect(ctx, badgeX + 6*u, badgeY + 6*u, 10*u, 10*u, 1.6*u); ctx.fill();
+  roundRect(ctx, badgeX + 21*u, badgeY + 6*u, 10*u, 10*u, 1.6*u); ctx.fill();
+  roundRect(ctx, badgeX + 6*u, badgeY + 21*u, 10*u, 10*u, 1.6*u); ctx.fill();
+  roundRect(ctx, badgeX + 21*u, badgeY + 15*u, 4*u, 4*u, 1*u); ctx.fill();
+  roundRect(ctx, badgeX + 27*u, badgeY + 15*u, 3*u, 4*u, 1*u); ctx.fill();
+  roundRect(ctx, badgeX + 21*u, badgeY + 21*u, 4*u, 4*u, 1*u); ctx.fill();
+  roundRect(ctx, badgeX + 27*u, badgeY + 26*u, 3*u, 4*u, 1*u); ctx.fill();
+
+  // Текст бренда "CarQR"
+  ctx.textBaseline = 'middle';
+  ctx.textAlign = 'left';
+  const brandX = badgeX + badgeSize + 14;
+  ctx.font = brandFont1;
+  ctx.fillStyle = '#f1f1f4';
+  ctx.fillText('Car', brandX, badgeCY);
+  ctx.font = brandFont2;
+  const qrTextGrad = ctx.createLinearGradient(brandX + carW, 0, brandX + carW + brandTextW, 0);
+  qrTextGrad.addColorStop(0, '#7c8aff');
+  qrTextGrad.addColorStop(1, '#a78bfa');
+  ctx.fillStyle = qrTextGrad;
+  ctx.fillText('QR', brandX + carW, badgeCY);
+
+  // Тонкая декоративная линия-разделитель под бренд-зоной
+  const lineY = cardPad + topBarH + gapAfterTop / 2;
+  const lineGrad = ctx.createLinearGradient(cardPad + 20, 0, width - cardPad - 20, 0);
+  lineGrad.addColorStop(0, 'rgba(255,255,255,0)');
+  lineGrad.addColorStop(0.5, 'rgba(139,92,246,0.35)');
+  lineGrad.addColorStop(1, 'rgba(255,255,255,0)');
+  ctx.strokeStyle = lineGrad;
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(cardPad + 20, lineY);
+  ctx.lineTo(width - cardPad - 20, lineY);
+  ctx.stroke();
+
+  // ===== Белая панель с QR-кодом (скруглённая, с мягкой тенью) =====
+  const panelY = cardPad + topBarH + gapAfterTop;
+  const panelSize = qrSize + qrPanelPad * 2;
+  const panelX = (width - panelSize) / 2;
+
+  ctx.save();
+  ctx.shadowColor = 'rgba(0,0,0,0.35)';
+  ctx.shadowBlur = 24;
+  ctx.shadowOffsetY = 8;
+  roundRect(ctx, panelX, panelY, panelSize, panelSize, qrPanelRadius);
+  ctx.fillStyle = '#ffffff';
+  ctx.fill();
+  ctx.restore();
+
+  // Сам QR-код (с собственным мини-лого в центре, отрисован заранее на srcCanvas)
+  ctx.drawImage(srcCanvas, panelX + qrPanelPad, panelY + qrPanelPad, qrSize, qrSize);
+
+  // ===== Нижний блок: призыв к действию =====
+  const ctaY = panelY + panelSize + gapAfterQr;
+  const ctaCY = ctaY + bottomBarH / 2;
+
+  // Иконка-указатель (палец/скан) слева от текста — лёгкий декоративный штрих
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#f1f1f4';
+  ctx.font = "700 21px Inter, sans-serif";
+  ctx.fillText('📱 Отсканируй меня', width / 2, ctaCY - 15);
+  ctx.font = "500 16px Inter, sans-serif";
+  ctx.fillStyle = 'rgba(241,241,244,0.65)';
+  ctx.fillText('чтобы связаться с владельцем авто', width / 2, ctaCY + 14);
+
+  const a = document.createElement('a');
+  a.download = 'carqr-' + (profile.car_plate || user.id.slice(0, 8)) + '.png';
+  a.href = out.toDataURL('image/png');
+  a.click();
+}
+
+function roundRect(ctx, x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.lineTo(x + w - r, y);
+  ctx.arcTo(x + w, y, x + w, y + r, r);
+  ctx.lineTo(x + w, y + h - r);
+  ctx.arcTo(x + w, y + h, x + w - r, y + h, r);
+  ctx.lineTo(x + r, y + h);
+  ctx.arcTo(x, y + h, x, y + h - r, r);
+  ctx.lineTo(x, y + r);
+  ctx.arcTo(x, y, x + r, y, r);
+  ctx.closePath();
+}
+
+// ===== PROFILE =====
+function toggleContact(type) {
+  profile.contact_type=type;
+  ['tg','ph','both'].forEach(k=>{
+    const map={tg:'telegram',ph:'phone',both:'both'};
+    document.getElementById('tog-'+k).className='toggle-btn'+(type===map[k]?' active':'');
+  });
+  document.getElementById('tg-group').className='form-group'+(type==='telegram'||type==='both'?'':' hidden');
+  document.getElementById('ph-group').className='form-group'+(type==='phone'||type==='both'?'':' hidden');
+}
+
+function renderProfile() {
+  document.getElementById('p-name').value=profile.full_name||'';
+  document.getElementById('p-plate').value=profile.car_plate||'';
+  document.getElementById('p-telegram').value=profile.telegram||'';
+  document.getElementById('p-phone').value=profile.phone||'';
+  toggleContact(profile.contact_type||'telegram');
+  if (profile.has_photo) {
+    document.getElementById('photo-locked').classList.add('hidden');
+    document.getElementById('photo-section').classList.remove('hidden');
+    loadPhotos();
+  } else {
+    document.getElementById('photo-locked').classList.remove('hidden');
+    document.getElementById('photo-section').classList.add('hidden');
+    document.getElementById('photo-price').textContent=(prices.add_photo||3000).toLocaleString('ru-RU')+' сум';
+  }
+}
+
+async function saveProfile() {
+  const updates={
+    full_name:document.getElementById('p-name').value.trim(),
+    car_plate:document.getElementById('p-plate').value.trim().toUpperCase(),
+    telegram:document.getElementById('p-telegram').value.trim(),
+    phone:document.getElementById('p-phone').value.trim(),
+    contact_type:profile.contact_type,
+  };
+  const {error}=await sb.from('profiles').update(updates).eq('id',user.id);
+  if (error){toast('Ошибка: '+error.message,'error');return;}
+  Object.assign(profile,updates);
+  toast('Профиль сохранён!','success');
+}
+
+// ===== PHOTOS =====
+async function loadPhotos() {
+  const grid=document.getElementById('photos-grid');
+  grid.innerHTML='<p class="text-muted" style="font-size:13px">Загрузка...</p>';
+  const {data,error}=await sb.from('car_photos').select('*').eq('user_id',user.id).order('created_at');
+  if (error){grid.innerHTML='<p class="text-muted">Ошибка загрузки</p>';return;}
+  if (!data?.length){grid.innerHTML='<p class="text-muted" style="font-size:13px">Нет фото. Добавьте первое!</p>';return;}
+  grid.innerHTML=data.map(ph=>`
+    <div class="photo-item" id="ph-${ph.id}">
+      <img src="${esc(ph.url)}" alt="Авто" loading="lazy">
+      <button class="photo-delete" onclick="deletePhoto('${ph.id}','${esc(ph.path)}')" title="Удалить">✕</button>
+    </div>`).join('');
+}
+
+async function uploadPhoto(input) {
+  const file=input.files[0];
+  if (!file) return;
+  // Проверка типа
+  if (!file.type.startsWith('image/')) { toast('Выберите изображение','error'); return; }
+  // Проверка размера (10 МБ)
+  if (file.size > 10*1024*1024) { toast('Файл слишком большой (макс. 10 МБ)','error'); return; }
+  
+  const ext=file.name.split('.').pop().toLowerCase()||'jpg';
+  const path=user.id+'/'+Date.now()+'.'+ext;
+  const lbl=document.getElementById('upload-label');
+  lbl.style.opacity='0.6'; lbl.style.pointerEvents='none';
+
+  const {error:upErr}=await sb.storage.from('car-photos').upload(path,file,{upsert:false,contentType:file.type});
+  if (upErr) {
+    toast('Ошибка: '+upErr.message,'error');
+    lbl.style.opacity='1'; lbl.style.pointerEvents='';
+    input.value=''; return;
+  }
+  const {data:{publicUrl}}=sb.storage.from('car-photos').getPublicUrl(path);
+  const {error:dbErr}=await sb.from('car_photos').insert({user_id:user.id,url:publicUrl,path});
+  if (dbErr) { toast('Ошибка БД: '+dbErr.message,'error'); lbl.style.opacity='1'; lbl.style.pointerEvents=''; input.value=''; return; }
+
+  // Первое фото → car_photo_url профиля
+  const {count}=await sb.from('car_photos').select('*',{count:'exact',head:true}).eq('user_id',user.id);
+  if (!count||count<=1) {
+    await sb.from('profiles').update({car_photo_url:publicUrl}).eq('id',user.id);
+    profile.car_photo_url=publicUrl;
+  }
+  input.value=''; lbl.style.opacity='1'; lbl.style.pointerEvents='';
+  toast('Фото добавлено! 📷','success');
+  loadPhotos();
+}
+
+async function deletePhoto(photoId,path) {
+  if (!confirm('Удалить это фото?')) return;
+  await sb.storage.from('car-photos').remove([path]);
+  await sb.from('car_photos').delete().eq('id',photoId).eq('user_id',user.id);
+  const {data:rem}=await sb.from('car_photos').select('url').eq('user_id',user.id).order('created_at').limit(1);
+  const newUrl=rem?.[0]?.url||null;
+  await sb.from('profiles').update({car_photo_url:newUrl}).eq('id',user.id);
+  profile.car_photo_url=newUrl;
+  toast('Фото удалено','success');
+  loadPhotos();
+}
+
+// ===== THEMES =====
+async function renderThemes() {
+  const {data}=await sb.from('themes').select('*').order('created_at');
+  dbThemes=data||THEMES.map(t=>({id:t.id,name:t.name}));
+  const grid=document.getElementById('themes-grid');
+  const themePrice=prices.change_theme||5000;
+  grid.innerHTML=dbThemes.map(t=>{
+    const cls=THEMES.find(x=>x.id===t.id)?.cls||'';
+    const st=t.css_card_bg?`style="background:${t.css_card_bg};border-color:${t.css_card_border}"`:'';
+    const owned=purchasedThemes.has(t.id)||t.id==='classic';
+    const isCurrent=t.id===(profile.theme||'classic');
+    return `<div class="theme-card${isCurrent?' selected':''}${owned?' owned':''}" onclick="selectTheme('${t.id}',this)">
+      <div class="theme-preview ${cls}" ${st}></div>
+      <div class="theme-name">${esc(t.name)}${isCurrent?' ✓':''}</div>
+      <div class="theme-price">${owned?'Куплено':themePrice.toLocaleString('ru-RU')+' сум'}</div>
+    </div>`;
+  }).join('');
+  document.getElementById('theme-action').innerHTML='<button class="btn btn-primary" onclick="applyTheme()">Применить тему</button>';
+}
+
+function selectTheme(id,el) {
+  selectedTheme=id;
+  document.querySelectorAll('.theme-card').forEach(c=>c.classList.remove('selected'));
+  el.classList.add('selected');
+}
+
+async function applyTheme() {
+  const t=selectedTheme||profile.theme;
+  const wasOwned = purchasedThemes.has(t) || t === 'classic';
+  const {data,error}=await sb.rpc('change_theme',{p_theme:t});
+  if (error){toast(error.message||'Ошибка','error');return;}
+  const row=Array.isArray(data)?data[0]:data; if(row){profile.balance=row.balance;profile.theme=row.theme;}
+  purchasedThemes.add(t);
+  document.getElementById('nav-balance').textContent=(profile.balance||0).toLocaleString('ru-RU')+' сум';
+  toast(wasOwned ? 'Тема применена!' : 'Тема куплена и применена!','success');
+  renderThemes();
+}
+
+// ===== BALANCE & PAYMENT =====
+function renderBalance() {
+  document.getElementById('bal-display').textContent=(profile.balance||0).toLocaleString('ru-RU');
+  document.getElementById('prices-list').innerHTML=Object.entries(prices).map(([k,v])=>`
+    <div class="flex justify-between items-center" style="padding:10px 0;border-bottom:1px solid var(--border)">
+      <span style="font-size:14px">${ACTION_LABELS[k]||k}</span>
+      <span style="font-weight:600;color:var(--accent)">${parseInt(v).toLocaleString('ru-RU')} сум</span>
+    </div>`).join('');
+}
+
+function setAmount(n) {
+  document.getElementById('topup-amount').value=n;
+}
+
+async function startPayment() {
+  const amount=parseInt(document.getElementById('topup-amount').value);
+  if (!amount||amount<5000){toast('Минимальная сумма — 5 000 сум','error');return;}
+  const method=document.querySelector('input[name="pay-method"]:checked')?.value||'payme';
+  
+  // Генерируем уникальный order ID
+  const orderId='carqr_'+user.id.slice(0,8)+'_'+Date.now();
+  const amountTiyin=amount*100; // Payme принимает в тийинах
+  const returnUrl=encodeURIComponent(window.location.origin+window.location.pathname+'?topup=success');
+
+  let payUrl='';
+  if (method==='payme') {
+    // Payme checkout URL (тестовый: checkout.test.paycom.uz, боевой: checkout.paycom.uz)
+    const params=btoa(`m=${PAYME_MERCHANT_ID};ac.order_id=${orderId};ac.user_id=${user.id};a=${amountTiyin};l=ru`);
+    payUrl=`https://checkout.paycom.uz/${params}`;
+  } else {
+    // Click checkout
+    payUrl=`https://my.click.uz/services/pay?service_id=${CLICK_SERVICE_ID}&merchant_id=${CLICK_SERVICE_ID}&amount=${amount}&transaction_param=${orderId}&return_url=${returnUrl}`;
+  }
+
+  toast('Переход к оплате...','success');
+  window.open(payUrl,'_blank');
+}
+
+// ===== FEATURES =====
+async function buyFeature(action, ev) {
+  const btn=ev?.target;
+  if (btn?.tagName==='BUTTON'){btn.disabled=true;btn.textContent='Покупка...';}
+  const {data,error}=await sb.rpc('purchase_feature',{p_action:action});
+  if (error){
+    toast(error.message||'Ошибка','error');
+    if (btn?.tagName==='BUTTON'){btn.disabled=false;btn.textContent='Купить возможность';}
+    return;
+  }
+  const aRow=Array.isArray(data)?data[0]:data; if(aRow)Object.assign(profile,aRow);
+  document.getElementById('nav-balance').textContent=(profile.balance||0).toLocaleString('ru-RU')+' сум';
+  if (action==='add_photo'&&profile.has_photo){
+    document.getElementById('photo-locked').classList.add('hidden');
+    document.getElementById('photo-section').classList.remove('hidden');
+    loadPhotos();
+  }
+  toast('Функция разблокирована!','success');
+}
+
+// ===== HISTORY =====
+async function renderHistory() {
+  const {data}=await sb.from('transactions').select('*').eq('user_id',user.id).order('created_at',{ascending:false});
+  const tbody=document.getElementById('history-body');
+  if (!data?.length){tbody.innerHTML='<tr><td colspan="3" style="color:var(--muted);text-align:center;padding:24px">Нет операций</td></tr>';return;}
+  tbody.innerHTML=data.map(t=>`
+    <tr>
+      <td style="color:var(--muted);font-size:12px">${new Date(t.created_at).toLocaleString('ru-RU',{day:'2-digit',month:'2-digit',year:'2-digit',hour:'2-digit',minute:'2-digit'})}</td>
+      <td style="font-size:13px">${t.note||ACTION_LABELS[t.action]||t.action||'—'}</td>
+      <td style="color:${t.amount>0?'var(--success)':'var(--danger)'};font-weight:700;white-space:nowrap">${t.amount>0?'+':''}${(t.amount||0).toLocaleString('ru-RU')} сум</td>
+    </tr>`).join('');
+}
+
+// ===== SEARCH =====
+async function searchByPlate() {
+  const plate=document.getElementById('search-plate').value.trim().toUpperCase();
+  if (plate.length<2){toast('Введите минимум 2 символа','error');return;}
+  const res=document.getElementById('search-results');
+  res.innerHTML='<div class="spinner" style="width:24px;height:24px;border-width:2px;margin:16px auto"></div>';
+  const {data,error}=await sb.rpc('search_by_plate',{p_plate:plate});
+  if (error){res.innerHTML='<p class="text-muted" style="padding:12px">Ошибка поиска</p>';return;}
+  if (!data?.length){res.innerHTML='<p class="text-muted" style="padding:12px">Ничего не найдено</p>';return;}
+  res.innerHTML=data.map(p=>`
+    <a href="car.html?id=${p.id}" target="_blank" class="search-result-card">
+      <img class="search-result-thumb" src="${p.car_photo_url||'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7'}" alt="" onerror="this.src='data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7'">
+      <div>
+        <div style="font-weight:700;font-size:15px">${esc(p.car_plate)||'—'}</div>
+        <div style="font-size:13px;color:var(--muted)">${esc(p.full_name)||'Владелец'}</div>
+      </div>
+      <div style="margin-left:auto;color:var(--accent);font-size:20px">→</div>
+    </a>`).join('');
+}
+
+// Enter в поиске
+document.getElementById('search-plate')?.addEventListener('keydown',e=>{ if(e.key==='Enter') searchByPlate(); });
+
+// ===== UTILS =====
+function esc(s){if(!s)return'';const d=document.createElement('div');d.textContent=s;return d.innerHTML;}
+async function logout(){await sb.auth.signOut();window.location.href='login.html';}
+function toast(msg,type='success'){
+  const c=document.getElementById('toast-container');
+  const t=document.createElement('div');
+  t.className='toast '+type;
+  t.textContent=(type==='success'?'✅ ':'❌ ')+msg;
+  c.appendChild(t);setTimeout(()=>t.remove(),3500);
+}
+
+init();
+</script>
+</body>
+</html>

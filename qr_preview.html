@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>Превью QR-карточки — CarQR</title>
+<style>
+body { background:#1a1a1a; display:flex; flex-direction:column; align-items:center; padding:40px; font-family:sans-serif; gap:20px; }
+canvas { box-shadow: 0 20px 60px rgba(0,0,0,.5); border-radius: 28px; }
+p { color:#888; }
+</style>
+</head>
+<body>
+<p>Превью того, что увидит пользователь при нажатии «Скачать QR» (демо-данные, не настоящий QR)</p>
+<canvas id="preview"></canvas>
+
+<script src="https://cdn.jsdelivr.net/npm/qr-creator@1.0.0/dist/qr-creator.min.js"></script>
+<script>
+function roundRect(ctx, x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.lineTo(x + w - r, y);
+  ctx.arcTo(x + w, y, x + w, y + r, r);
+  ctx.lineTo(x + w, y + h - r);
+  ctx.arcTo(x + w, y + h, x + w - r, y + h, r);
+  ctx.lineTo(x + r, y + h);
+  ctx.arcTo(x, y + h, x, y + h - r, r);
+  ctx.lineTo(x, y + r);
+  ctx.arcTo(x, y, x + r, y, r);
+  ctx.closePath();
+}
+
+function drawQRWithLogo(canvas, url) {
+  canvas.width = 260; canvas.height = 260;
+  QrCreator.render({ text: url, radius: 0, ecLevel: 'H', fill: '#000', background: '#fff', size: 260 }, canvas);
+  const ctx = canvas.getContext('2d');
+  const size = 260, logoSize = Math.round(size * .22), cx = size / 2, cy = size / 2, pad = 9;
+  ctx.save(); ctx.beginPath(); ctx.arc(cx, cy, logoSize / 2 + pad, 0, Math.PI * 2);
+  ctx.fillStyle = '#fff'; ctx.fill(); ctx.restore();
+  const r = logoSize * .28, lx = cx - logoSize / 2, ly = cy - logoSize / 2;
+  const g = ctx.createLinearGradient(lx, ly, lx + logoSize, ly + logoSize);
+  g.addColorStop(0, '#5b6cff'); g.addColorStop(1, '#8b5cf6');
+  roundRect(ctx, lx, ly, logoSize, logoSize, r);
+  ctx.fillStyle = g; ctx.fill();
+  ctx.save(); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#fff';
+  const fs1 = Math.round(logoSize * .27), fs2 = Math.round(logoSize * .31);
+  ctx.font = `700 ${fs1}px Inter,sans-serif`; ctx.fillText('Car', cx, cy - fs1 * .3);
+  ctx.font = `800 ${fs2}px Inter,sans-serif`; ctx.fillText('QR', cx, cy + fs2 * .55);
+  ctx.restore();
+}
+
+function renderBrandedQR(srcCanvas, plate) {
+  const scale = 2;
+  const qrSize = 280;
+  const cardPad = 36;
+  const topBarH = 88;
+  const qrPanelPad = 22;
+  const gapAfterTop = 22;
+  const gapAfterQr = 22;
+  const bottomBarH = 86;
+  const cardRadius = 28;
+  const qrPanelRadius = 20;
+
+  const width = qrSize + qrPanelPad * 2 + cardPad * 2;
+  const height = cardPad + topBarH + gapAfterTop + qrPanelPad * 2 + qrSize + gapAfterQr + bottomBarH + cardPad;
+
+  const out = document.getElementById('preview');
+  out.width = width * scale;
+  out.height = height * scale;
+  out.style.width = width + 'px';
+  out.style.height = height + 'px';
+  const ctx = out.getContext('2d');
+  ctx.scale(scale, scale);
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = 'high';
+
+  const bgGrad = ctx.createLinearGradient(0, 0, width, height);
+  bgGrad.addColorStop(0, '#13131c');
+  bgGrad.addColorStop(1, '#0a0a10');
+  roundRect(ctx, 0, 0, width, height, cardRadius);
+  ctx.fillStyle = bgGrad;
+  ctx.fill();
+
+  roundRect(ctx, 0.75, 0.75, width - 1.5, height - 1.5, cardRadius);
+  ctx.strokeStyle = 'rgba(139,92,246,0.25)';
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+
+  const glow = ctx.createRadialGradient(width / 2, cardPad + topBarH / 2, 4, width / 2, cardPad + topBarH / 2, width * 0.42);
+  glow.addColorStop(0, 'rgba(91,108,255,0.18)');
+  glow.addColorStop(1, 'rgba(91,108,255,0)');
+  ctx.fillStyle = glow;
+  ctx.fillRect(0, 0, width, cardPad + topBarH + gapAfterTop);
+
+  const badgeSize = 46;
+  const brandFont1 = "700 28px 'Space Grotesk', Inter, sans-serif";
+  const brandFont2 = "800 28px 'Space Grotesk', Inter, sans-serif";
+  ctx.font = brandFont1;
+  const carW = ctx.measureText('Car').width;
+  ctx.font = brandFont2;
+  const qrW = ctx.measureText('QR').width;
+  const brandTextW = carW + qrW;
+  const groupW = badgeSize + 14 + brandTextW;
+  const groupX = (width - groupW) / 2;
+  const badgeX = groupX;
+  const badgeY = cardPad + topBarH / 2 - badgeSize / 2;
+  const badgeCY = cardPad + topBarH / 2;
+
+  ctx.save();
+  ctx.shadowColor = 'rgba(91,108,255,0.45)';
+  ctx.shadowBlur = 14;
+  ctx.shadowOffsetY = 3;
+  const badgeGrad = ctx.createLinearGradient(badgeX, badgeY, badgeX + badgeSize, badgeY + badgeSize);
+  badgeGrad.addColorStop(0, '#5b6cff');
+  badgeGrad.addColorStop(1, '#8b5cf6');
+  roundRect(ctx, badgeX, badgeY, badgeSize, badgeSize, 12);
+  ctx.fillStyle = badgeGrad;
+  ctx.fill();
+  ctx.restore();
+
+  ctx.fillStyle = '#ffffff';
+  const u = badgeSize / 36;
+  roundRect(ctx, badgeX + 6*u, badgeY + 6*u, 10*u, 10*u, 1.6*u); ctx.fill();
+  roundRect(ctx, badgeX + 21*u, badgeY + 6*u, 10*u, 10*u, 1.6*u); ctx.fill();
+  roundRect(ctx, badgeX + 6*u, badgeY + 21*u, 10*u, 10*u, 1.6*u); ctx.fill();
+  roundRect(ctx, badgeX + 21*u, badgeY + 15*u, 4*u, 4*u, 1*u); ctx.fill();
+  roundRect(ctx, badgeX + 27*u, badgeY + 15*u, 3*u, 4*u, 1*u); ctx.fill();
+  roundRect(ctx, badgeX + 21*u, badgeY + 21*u, 4*u, 4*u, 1*u); ctx.fill();
+  roundRect(ctx, badgeX + 27*u, badgeY + 26*u, 3*u, 4*u, 1*u); ctx.fill();
+
+  ctx.textBaseline = 'middle';
+  ctx.textAlign = 'left';
+  const brandX = badgeX + badgeSize + 14;
+  ctx.font = brandFont1;
+  ctx.fillStyle = '#f1f1f4';
+  ctx.fillText('Car', brandX, badgeCY);
+  ctx.font = brandFont2;
+  const qrTextGrad = ctx.createLinearGradient(brandX + carW, 0, brandX + carW + brandTextW, 0);
+  qrTextGrad.addColorStop(0, '#7c8aff');
+  qrTextGrad.addColorStop(1, '#a78bfa');
+  ctx.fillStyle = qrTextGrad;
+  ctx.fillText('QR', brandX + carW, badgeCY);
+
+  const lineY = cardPad + topBarH + gapAfterTop / 2;
+  const lineGrad = ctx.createLinearGradient(cardPad + 20, 0, width - cardPad - 20, 0);
+  lineGrad.addColorStop(0, 'rgba(255,255,255,0)');
+  lineGrad.addColorStop(0.5, 'rgba(139,92,246,0.35)');
+  lineGrad.addColorStop(1, 'rgba(255,255,255,0)');
+  ctx.strokeStyle = lineGrad;
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(cardPad + 20, lineY);
+  ctx.lineTo(width - cardPad - 20, lineY);
+  ctx.stroke();
+
+  const panelY = cardPad + topBarH + gapAfterTop;
+  const panelSize = qrSize + qrPanelPad * 2;
+  const panelX = (width - panelSize) / 2;
+
+  ctx.save();
+  ctx.shadowColor = 'rgba(0,0,0,0.35)';
+  ctx.shadowBlur = 24;
+  ctx.shadowOffsetY = 8;
+  roundRect(ctx, panelX, panelY, panelSize, panelSize, qrPanelRadius);
+  ctx.fillStyle = '#ffffff';
+  ctx.fill();
+  ctx.restore();
+
+  ctx.drawImage(srcCanvas, panelX + qrPanelPad, panelY + qrPanelPad, qrSize, qrSize);
+
+  const ctaY = panelY + panelSize + gapAfterQr;
+  const ctaCY = ctaY + bottomBarH / 2;
+
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#f1f1f4';
+  ctx.font = "700 21px Inter, sans-serif";
+  ctx.fillText('📱 Отсканируй меня', width / 2, ctaCY - 15);
+  ctx.font = "500 16px Inter, sans-serif";
+  ctx.fillStyle = 'rgba(241,241,244,0.65)';
+  ctx.fillText('чтобы связаться с владельцем авто', width / 2, ctaCY + 14);
+}
+
+const tmp = document.createElement('canvas');
+drawQRWithLogo(tmp, 'https://carqr.uz/car.html?id=demo-12345');
+renderBrandedQR(tmp, '01A123BB');
+</script>
+</body>
+</html>
